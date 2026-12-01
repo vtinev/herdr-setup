@@ -1,0 +1,7 @@
+{
+  "layout": "main-skillshare",
+  "workspace.panels": [
+    "files",
+    "changes"
+  ]
+}
