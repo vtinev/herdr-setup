@@ -1,0 +1,37 @@
+# Spaces Plus
+
+A sidebar list of projects that uses each project's own website icon when it finds one.
+
+![Spaces Plus](preview.png)
+
+*The picture is an illustration with sample data, not a screenshot.*
+
+## What you see
+
+- Projects grouped by machine, with icon, branch and ahead/behind counts. Worktrees sit below their project.
+- When narrow: a rail of project icons with status dots and tooltips.
+- Projects with no icon use a letter, emoji or color.
+
+## How it behaves
+
+- Click to select; drag to reorder; `+` adds a space; right-click opens Herdr's menu.
+- Dots show agent status: working, blocked or done. Idle has no highlight.
+- Checks for new spaces every 250ms while visible and machine details every 15 seconds.
+
+## Built from
+
+- `mods/spaces-plus/main.js`, `favicon.js`, `mod.json`. In the layout: `{ "id": "spaces", "type": "block", "content": { "mod": "spaces-plus" } }`.
+- Uses shipped `workspace-chrome`, `menu`, `machine-add` and Herdr space, machine, pane and layout APIs. Writes shared `space.avatars`.
+- Runs `git` and `hc`; finds icons with `sh` and `base64`, or PowerShell on Windows.
+
+## Watch out
+
+- Reads icon files inside projects and saves copies in Herdr's `data/space-favicons/`.
+- Icons over 512KB are skipped except for local Windows projects. Icons are found once per run, so restart after changing one.
+- Remote projects need `sh` and `base64`. Replace the stock `spaces` block; don't edit Herdr's shipped files.
+
+## Done when
+
+1. `herdr-app check mods/spaces-plus` passes.
+2. A project with `public/favicon.svg` shows that icon.
+3. Selecting and reordering projects works.

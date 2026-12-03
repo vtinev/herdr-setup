@@ -1,0 +1,91 @@
+// Standalone Herdr Plan Quotas & Token Usage dashboard tab/pane.
+import { View, div, svg } from "gpui-kit";
+import { v_flex, h_flex } from "gpui-base";
+import { theme, window, checking } from "herdr";
+import { collectPlanQuotas, renderQuotasGrid, targetQuotaMachine } from "./quotas.js";
+
+function agoLabel(tsSec) {
+  if (!tsSec) return "";
+  const s = Math.max(0, Math.round(Date.now() / 1000 - tsSec));
+  if (s < 5) return "Updated just now";
+  if (s < 60) return `Updated ${s}s ago`;
+  return `Updated ${Math.floor(s / 60)}m ago`;
+}
+
+export default class PlanQuotasView extends View {
+  init(_props, cx) {
+    this.state = { loading: false, data: null, machine: null, error: null };
+    this.wasVisible = true;
+    if (checking()) return;
+    this.refresh(cx);
+    cx.timer.every(60000, cx => {
+      if (window()?.visible === false) {
+        this.wasVisible = false;
+        return;
+      }
+      this.refresh(cx);
+    });
+  }
+
+  refresh(cx) {
+    if (this.state.loading) return;
+    this.state = { ...this.state, loading: true, error: null };
+    cx.spawn(async cx => {
+      try {
+        const res = await collectPlanQuotas();
+        this.state = { loading: false, data: res.data, machine: res.machine, error: null };
+      } catch (e) {
+        this.state = { ...this.state, loading: false, error: String(e?.message ?? e) };
+      }
+      cx.notify();
+    });
+    cx.notify();
+  }
+
+  render(cx) {
+    if (!checking() && window()?.visible !== false && !this.wasVisible) {
+      this.wasVisible = true;
+      this.refresh(cx);
+    }
+    const t = theme();
+    const mach = this.state.machine ?? targetQuotaMachine() ?? "local";
+    const updated = agoLabel(this.state.data?.ts);
+
+    return v_flex()
+      .id("plan-quotas-root")
+      .size_full()
+      .bg(t.background)
+      .text_color(t.foreground)
+      .overflow_y_scrollbar()
+      .p(18)
+      .gap(14)
+      .child(
+        h_flex().w_full().items_center().justify_between().gap(10)
+          .child(
+            h_flex().items_center().gap(10)
+              .child(
+                h_flex().size(30).flex_none().rounded(8).bg(t.raised).border_1().border_color(t.border).items_center().justify_center()
+                  .child(svg("mods/plan-quotas/quotas.svg").size(16).text_color(t.accent))
+              )
+              .child(
+                v_flex().gap(1)
+                  .child(div().text_size(14.5).font_semibold().text_color(t.foreground).child("Plan Quotas & Token Usage"))
+                  .child(div().text_size(11).text_color(t.dim).child(`Claude Code · Codex · Antigravity · Kimi (${mach})`))
+              )
+          )
+          .child(
+            h_flex().items_center().gap(8)
+              .when(Boolean(updated), el => el.child(div().text_size(11).text_color(t.dim).child(updated)))
+              .child(
+                h_flex().id("quotas-refresh").h(28).px(10).gap(6).items_center().rounded(6).cursor_pointer()
+                  .bg(t.surface).border_1().border_color(t.border).text_size(12).text_color(t.foreground)
+                  .hover(s => s.bg(t.hover).border_color(t.accent))
+                  .on_click((_e, cx) => this.refresh(cx))
+                  .when(this.state.loading, el => el.child(svg("mods/workspace-chrome/spinner.svg").size(12).text_color(t.accent).spin(900)))
+                  .child(this.state.loading ? "Refreshing…" : "Refresh")
+              )
+          )
+      )
+      .child(renderQuotasGrid(this.state, t));
+  }
+}

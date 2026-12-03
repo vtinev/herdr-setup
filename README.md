@@ -23,6 +23,46 @@ Full architectural specification and agent build recipe: [`herdr-app/RECIPE.md`]
 
 ---
 
+## Addon Gallery
+
+Each folder installs on its own. Pictures are illustrations with sample data, not screenshots.
+
+### [Memex](packages/memex)
+
+A tab for finding, reading and reopening past coding-agent chats. Filters on the left, chats in the middle, the full conversation on the right.
+
+![Memex](packages/memex/preview.png)
+
+### [Plan Quotas](packages/plan-quotas)
+
+A tab with four cards showing coding-plan limits and local usage for Claude Code, Codex, Antigravity and Kimi.
+
+![Plan Quotas](packages/plan-quotas/preview.png)
+
+### [Agents Plus](packages/agents-plus)
+
+A sidebar list of coding agents, grouped by project, with the helper agents they are running shown underneath.
+
+![Agents Plus](packages/agents-plus/preview.png)
+
+### [Spaces Plus](packages/spaces-plus)
+
+A sidebar list of projects that uses each project's own website icon when it finds one.
+
+![Spaces Plus](packages/spaces-plus/preview.png)
+
+### [Pane Plus](packages/pane-plus)
+
+A bar above each pane showing its program, short folder path, Git branch and a button for jumping to the newest output.
+
+![Pane Plus](packages/pane-plus/preview.png)
+
+### [Tabs, Tools & Status](packages/toolbar)
+
+A tab bar with a Tools menu and a status bar that counts your agents. Includes Memex and Plan Quotas, which its buttons open.
+
+![Tabs, Tools & Status](packages/toolbar/preview.png)
+
 ## Install
 
 ### Option A: Full Layout + Mods (`restore.py`)
@@ -46,7 +86,7 @@ Useful flags:
 
 ### Option B: Cherry-Pick Individual Mods or Themes
 
-Copy any folder from `herdr-app/mods/<name>` into `~/.config/herdr-app/mods/` (or `herdr-app/themes/*.json` into `~/.config/herdr-app/themes/`). Herdr hot-reloads mods and themes live within a second.
+Copy the folders inside `packages/<addon>/mods/` into `~/.config/herdr-app/mods/`, then follow that addon's `RECIPE.md`. Don't overwrite a mod you already have. For themes, copy `herdr-app/themes/*.json` into `~/.config/herdr-app/themes/`. Herdr hot-reloads mods and themes live within a second.
 
 Both **`memex`** and **`plan-quotas`** register Command Palette actions (`Ctrl+Shift+P` → **Memex** / **Plan Quotas**) and global shortcuts (`Ctrl+Shift+M` and `Ctrl+Shift+U` via `status-plus`), focusing an existing tab in the current space instead of opening duplicates.
 
