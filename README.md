@@ -8,9 +8,9 @@ Open-source **Amber Phosphor** layout, themes, and 8 native GPUI workspace mods 
 
 | Component | Path | Description |
 |---|---|---|
-| **Amber Phosphor Layout** | [`herdr-app/layouts/amber-phosphor.json`](herdr-app/layouts/amber-phosphor.json) | Custom chromeless workspace pairing `project-logos`, `agents-plus`, `tabs-plus`, framed card panes, and collapsible `files`/`changes` panels. Zero third-party mod dependencies. |
+| **Amber Phosphor Layout** | [`herdr-app/layouts/amber-phosphor.json`](herdr-app/layouts/amber-phosphor.json) | Custom chromeless workspace pairing `project-logos`, `agent-family`, `tabs-plus`, framed card panes, and collapsible `files`/`changes` panels. Zero third-party mod dependencies. |
 | **Amber Phosphor Themes** | [`herdr-app/themes/`](herdr-app/themes) | `amber-phosphor` and `amber-phosphor-night` warm CRT palettes (`#181613` / `#100f0d` backgrounds, `#e5a445` phosphor accent). |
-| **`agents-plus`** | [`herdr-app/mods/agents-plus/`](herdr-app/mods/agents-plus) | Project-grouped 2-line agent cards + **live in-process subagent visualization** (Claude Code `Task` & Antigravity `invoke_subagent` runs, model badges, live tool calls) + icon-badged `44px` collapsed rail. |
+| **`agent-family`** | [`herdr-app/mods/agent-family/`](herdr-app/mods/agent-family) | Project-grouped 2-line agent cards + **live in-process subagent visualization** (Claude Code `Task` & Antigravity `invoke_subagent` runs, model badges, live tool calls) + icon-badged `44px` collapsed rail. |
 | **`project-logos`** | [`herdr-app/mods/project-logos/`](herdr-app/mods/project-logos) | Auto-discovers each repo's `favicon.{svg,png,webp,ico}` (locally or over WSL/SSH) as its Space icon on both expanded rows and the collapsed `44px` rail. |
 | **`tabs-plus` + `tools-menu`** | [`herdr-app/mods/tabs-plus/`](herdr-app/mods/tabs-plus), [`herdr-app/mods/tools-menu/`](herdr-app/mods/tools-menu) | Tab bar with an extensible **Tools** popover menu and configurable Windows `×` minimize-to-taskbar behavior. |
 | **`pane-plus`** | [`herdr-app/mods/pane-plus/`](herdr-app/mods/pane-plus) | Framed pane header that shortens WSL/remote POSIX home paths (`/home/<user>`, `/Users/<user>`) to `~`, shows a live git branch badge, and adds a 1-click `↓ Live` jump pill when scrolled up. |
@@ -29,7 +29,7 @@ Each folder installs on its own. Click a picture for its details and full screen
 
 <table>
 <tr>
-<td width="50%" valign="top"><a href="packages/agents-plus"><img src="packages/agents-plus/preview.png" alt="Agents Plus"></a><br><strong><a href="packages/agents-plus">Agents Plus</a></strong><br>Every coding agent in one live list, grouped by project. See who is working, who is done and who needs you, plus the helper terminals each one started. Claude Code and Antigravity also show their built-in subagents. Works with any agent in Herdr.</td>
+<td width="50%" valign="top"><a href="packages/agent-family"><img src="packages/agent-family/preview.png" alt="Agent Family"></a><br><strong><a href="packages/agent-family">Agent Family</a></strong><br>Every coding agent in one live list, grouped by project. See who is working, who is done and who needs you, plus the helper terminals each one started. Claude Code and Antigravity also show their built-in subagents. Works with any agent in Herdr.</td>
 <td width="50%" valign="top"><a href="packages/project-logos"><img src="packages/project-logos/preview.png" alt="Project Logos"></a><br><strong><a href="packages/project-logos">Project Logos</a></strong><br>Find your projects by their own logo. The sidebar picks up each project's website icon, and shows its branch, what is left to push or pull, and its worktrees.</td>
 </tr>
 <tr>
@@ -73,7 +73,7 @@ Both **`memex`** and **`plan-quotas`** register Command Palette actions (`Ctrl+S
 
 ## Optional Companion Requirements & Integrations
 
-- **Python 3** on the target machine is used by `plan-quotas` and `agents-plus` (subagent scanner).
+- **Python 3** on the target machine is used by `plan-quotas` and `agent-family` (subagent scanner).
 - **[`memex` CLI](https://github.com/nicosuave/memex)** is required for the **Session Reader** tab (`memex index` builds your initial search index).
 - **Companion community mods:** `tools-menu` automatically detects and surfaces [Skillshare](https://github.com/runkids/skillshare) when a `#skillshare-panel` node is present in your layout, and [Herdr Insights](https://herdr.dev/mods) when `"tools-menu.insights": true` is set in `shared.json`.
 - **Windows close button behavior:** `tabs-plus` minimizes to the taskbar on `×` on Windows by default; set `"tabs-plus.closeMinimizes": false` in `shared.json` to close the window instead.
@@ -81,4 +81,4 @@ Both **`memex`** and **`plan-quotas`** register Command Palette actions (`Ctrl+S
 
 ## License
 
-Licensed under the [Apache License 2.0](LICENSE). `project-logos`, `agents-plus`, `tabs-plus`, `pane-plus`, and `status-plus` include modified code derived from Herdr Desktop's Apache-2.0 shipped mods.
+Licensed under the [Apache License 2.0](LICENSE). `project-logos`, `agent-family`, `tabs-plus`, `pane-plus`, and `status-plus` include modified code derived from Herdr Desktop's Apache-2.0 shipped mods.

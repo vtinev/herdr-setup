@@ -1,8 +1,8 @@
-# Agents Plus
+# Agent Family
 
 Every coding agent in one live list, grouped by project. See who is working, who is done and who needs you, plus the helper terminals each one started. Claude Code and Antigravity also show their built-in subagents. Works with any agent in Herdr.
 
-![Agents Plus](preview.png)
+![Agent Family](preview.png)
 
 *Made from real screenshots showing sample data. [Full screenshot](screenshot.png).*
 
@@ -20,7 +20,7 @@ Every coding agent in one live list, grouped by project. See who is working, who
 
 ## Built from
 
-- `mods/agents-plus/main.js`, `subagents.js`, `mod.json`. In the layout: `{ "id": "agents", "type": "block", "content": { "mod": "agents-plus" } }`. Sort popup prop: `sortMenu`.
+- `mods/agent-family/main.js`, `subagents.js`, `mod.json`. In the layout: `{ "id": "agents", "type": "block", "content": { "mod": "agent-family" } }`. Sort popup prop: `sortMenu`.
 - Uses shipped `workspace-chrome` art and Herdr agent, pane, space, layout and overlay APIs. Reads shared `space.avatars`; writes `agents-plus.activeSubs`.
 - Runs `python3` through `exec()` on the active machine. On Windows without a connected machine it tries `wsl.exe`, then `python`.
 
@@ -33,6 +33,6 @@ Every coding agent in one live list, grouped by project. See who is working, who
 
 ## Done when
 
-1. `herdr-app check mods/agents-plus` passes.
+1. `herdr-app check mods/agent-family` passes.
 2. Agents appear under their projects and clicking one opens it.
 3. A running Claude helper appears below its parent.

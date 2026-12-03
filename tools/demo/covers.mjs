@@ -9,7 +9,7 @@ const [shots, icons, out] = process.argv.slice(2);
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? "playwright-core");
 const uri = (f, type) => `data:${type};base64,${readFileSync(f).toString("base64")}`;
-const shot = Object.fromEntries(["full", "memex", "plan-quotas", "agents-plus", "project-logos", "pane-plus", "toolbar"].map(n => [n, uri(join(shots, `${n}.png`), "image/png")]));
+const shot = Object.fromEntries(["full", "memex", "plan-quotas", "agent-family", "project-logos", "pane-plus", "toolbar"].map(n => [n, uri(join(shots, `${n}.png`), "image/png")]));
 const logo = n => existsSync(join(icons, `${n}.svg`)) ? uri(join(icons, `${n}.svg`), "image/svg+xml") : null;
 const AGENTS = ["claude", "codex", "antigravity", "kimi"];
 
@@ -17,8 +17,8 @@ const AGENTS = ["claude", "codex", "antigravity", "kimi"];
 const COVERS = {
   "herdr-app": { kind: "Herdr layout", title: ["Amber", "Phosphor"], line: "A warm, glowing workspace that shows which agent needs you.", foot: "Works with any agent in Herdr",
     cards: [["full", [0, 0, 2000, 1250], 700, 100, 850], ["full", [0, 0, 418, 290], 672, 520, 400], ["full", [0, 344, 418, 616], 1128, 330, 400]] },
-  "packages/agents-plus": { kind: "Herdr mod", title: ["Agents", "Plus"], line: "Every agent, and the helpers it runs, in one live list.", foot: "Works with any agent in Herdr",
-    cards: [["agents-plus", [1086, 52, 862, 220], 1010, 760, 520], ["agents-plus", [56, 56, 826, 860], 740, 90, 640], ["agents-plus", [936, 52, 97, 262], 1420, 150, 130]] },
+  "packages/agent-family": { kind: "Herdr mod", title: ["Agent", "Family"], line: "Every agent, and the helpers it runs, in one live list.", foot: "Works with any agent in Herdr",
+    cards: [["agent-family", [1086, 52, 862, 220], 1010, 760, 520], ["agent-family", [56, 56, 826, 860], 740, 90, 640], ["agent-family", [936, 52, 97, 262], 1420, 150, 130]] },
   "packages/project-logos": { kind: "Herdr mod", title: ["Project", "Logos"], line: "Find projects by their own logo, with branch and sync at a glance.",
     cards: [["project-logos", [1086, 120, 862, 560], 880, 450, 640], ["project-logos", [56, 56, 826, 400], 700, 140, 760], ["project-logos", [936, 60, 97, 388], 1420, 420, 130]] },
   "packages/pane-plus": { kind: "Herdr mod", title: ["Pane", "Plus"], line: "Know the agent, folder, branch and status of every pane.", foot: "Works with any agent in Herdr",

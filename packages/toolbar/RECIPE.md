@@ -30,7 +30,7 @@ A tab bar with a Tools menu, and a status bar that counts your agents and shows 
 
 - On Windows, `×` minimizes. Set `tabs-plus.closeMinimizes` to `false` to close instead.
 - Files and Changes need a layout with `panel`, `panel-body`, `files` and `changes` nodes.
-- The helper count needs `agents-plus`. If Session Reader or Plan Quotas is already installed, keep one copy.
+- The helper count needs `agent-family`. If Session Reader or Plan Quotas is already installed, keep one copy.
 - Includes Plan Quotas, which sends your Claude login token to Anthropic, and Session Reader, which reads chat history. Read both recipes.
 
 ## Done when

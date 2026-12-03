@@ -26,7 +26,7 @@ for src in (repo / "herdr-app/mods").iterdir():
         if js.name == "_herdr.js": continue
         js.write_text(re.sub(r'from "herdr"', 'from "./_herdr.js"', js.read_text()))
 (demo / "mods/project-logos/favicon.js").write_text('export { favicon as resolveProjectFavicon } from "./_herdr.js";\n')
-p = demo / "mods/agents-plus/main.js"; s = p.read_text()
+p = demo / "mods/agent-family/main.js"; s = p.read_text()
 old = "return a.since ?? this.changed[a.address]?.at ?? 0;"; assert old in s
 p.write_text(s.replace(old, "return Date.now() - a.mins * 60000;"))
 block = lambda i, mod, size=None, **props: {"id": i, "type": "block", "content": {"mod": mod, **({"props": props} if props else {})}, **({"size": size} if size else {})}
@@ -34,11 +34,11 @@ px = lambda n: {"px": n}
 col = lambda i, kids, size=None, **k: {"id": i, "type": "column", "children": kids, **({"size": size} if size else {}), **k}
 row = lambda i, kids, size=None, **k: {"id": i, "type": "row", "children": kids, **({"size": size} if size else {}), **k}
 pane = lambda i, p, size=None: col(i, [block(i + "h", "pane-plus", px(30), pane=p), block(i + "t", "demo-term", which=p)], size)
-side = lambda w: col("sidebar", [block("sp", "project-logos", px(215)), block("ag", "agents-plus")], px(w))
+side = lambda w: col("sidebar", [block("sp", "project-logos", px(215)), block("ag", "agent-family")], px(w))
 L = {
     "memex": [block("m", "memex")],
     "plan-quotas": [block("q", "plan-quotas")],
-    "agents-plus": [row("r", [block("a", "agents-plus", px(380)), block("b", "agents-plus", px(44), rail=True), col("c", [block("s", "agents-plus", px(112), sortMenu=True), pane("x", "pt1")])], padding=24, gap=24)],
+    "agent-family": [row("r", [block("a", "agent-family", px(380)), block("b", "agent-family", px(44), rail=True), col("c", [block("s", "agent-family", px(112), sortMenu=True), pane("x", "pt1")])], padding=24, gap=24)],
     "project-logos": [row("r", [block("a", "project-logos", px(380)), block("b", "project-logos", px(44), rail=True), pane("x", "pt1")], padding=24, gap=24)],
     "pane-plus": [row("r", [pane("x", "pt1"), col("c", [pane("y", "pt2"), pane("z", "pt3")], gap=12)], padding=24, gap=12)],
     "toolbar": [block("t", "tabs-plus", px(42)), row("r", [pane("x", "pt1"), block("m", "tools-menu", px(240))], padding=12, gap=12), block("s", "status-plus", px(28))],
