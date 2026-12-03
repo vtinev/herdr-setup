@@ -34,8 +34,13 @@ const COVERS = {
     cards: [["plan-quotas", [38, 151, 951, 491], 690, 70, 650], ["plan-quotas", [1011, 665, 951, 372], 930, 375, 620], ["plan-quotas", [38, 665, 951, 372], 720, 660, 620]] },
   "packages/session-reader": { kind: "Herdr mod · unofficial", title: ["Session", "Reader"], line: "Search, read and resume your past agent chats.", note: "Needs Memex by nicosuave",
     cards: [["memex", [922, 82, 1078, 1030], 860, 80, 690], ["memex", [354, 142, 562, 774], 690, 330, 420], ["memex", [6, 90, 340, 312], 1240, 660, 300]] },
-  "packages/toolbar": { kind: "Herdr mods", title: ["Tabs, Tools", "& Status"], line: "One bar for your tabs and tools, one that counts your agents.", small: true, foot: "Works with any agent in Herdr",
-    cards: [["toolbar", [14, 0, 1056, 96], 690, 130, 850], ["toolbar", [1250, 0, 520, 96], 960, 262, 560], ["toolbar", [1410, 126, 562, 335], 960, 385, 560], ["toolbar", [0, 1188, 1190, 62], 690, 770, 850], ["toolbar", [1330, 1188, 650, 62], 960, 845, 560]] },
+  "packages/toolbar": { kind: "Herdr mods", title: ["Tabs, Tools", "& Status"], line: "See what your agents do, open your tools, and know who needs you.", small: true, foot: "Works with any agent in Herdr",
+    cards: [["toolbar", [14, 0, 1056, 96], 690, 148, 850],
+      ["toolbar", [1250, 0, 520, 96], 690, 330, 380], ["toolbar", [1410, 126, 562, 335], 690, 412, 380],
+      ["memex", [354, 142, 562, 320], 1140, 330, 400], ["plan-quotas", [38, 151, 951, 350], 1140, 584, 400],
+      ["toolbar", [474, 1188, 712, 62], 690, 838, 850]],
+    arrows: ["M1074 505H1124", "M1074 588H1100V658H1124"],
+    labels: [["<b>Tabs</b> what each agent is doing", 690, 98], ["<b>Tools</b> past chats and limits, one click", 690, 280], ["<b>Status</b> who is working, who needs you", 690, 788]] },
 };
 
 const card = ([src, [x, y, w, h], left, top, width, natural = 2000], z) => {
@@ -61,7 +66,7 @@ p{margin-top:34px;font-size:32px;line-height:1.42;color:#e8dfd0;max-width:540px;
 .logos img{width:34px;height:34px;object-fit:contain}
 .card{position:absolute;overflow:hidden;border-radius:16px;background:#181613;box-shadow:0 0 0 1.5px #5a4a33,0 10px 22px #0009,0 30px 70px #000a}
 .arrows{position:absolute;inset:0;z-index:15;overflow:visible}.arrows path{fill:none;stroke:#f0b254;stroke-width:4}.arrows marker path{fill:#f0b254;stroke:none}
-.label{position:absolute;z-index:16;font-size:27px;color:#f3d9ac;white-space:nowrap}
+.label{position:absolute;z-index:16;font-size:27px;color:#f3d9ac;white-space:nowrap}.label b{color:#f7b955;font-weight:800;margin-right:10px}
 .pill{position:absolute;z-index:17;transform:translate(-50%,-50%);padding:7px 18px;border-radius:12px;background:#f0b254;color:#1a1206;font-size:24px;font-weight:700;white-space:nowrap}
 .card img{position:absolute;max-width:none}
 </style><div class="glow"></div><div class="beam"></div><div class="edge"></div><div class="lines"></div><div class="vig"></div>
