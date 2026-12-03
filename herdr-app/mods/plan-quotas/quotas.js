@@ -10,18 +10,6 @@ const PROVIDER_URLS = {
   kimi: "https://www.kimi.com/code/console",
 };
 
-function openUrl(url) {
-  if (!url || !/^https:\/\//i.test(url)) return;
-  const plat = window()?.platform;
-  if (plat === "windows") {
-    exec("powershell", ["-NoProfile", "-Command", `Start-Process '${url.replace(/'/g, "''")}'`]).catch(() => {});
-  } else if (plat === "macos") {
-    exec("open", [url]).catch(() => {});
-  } else {
-    exec("xdg-open", [url]).catch(() => {});
-  }
-}
-
 const COLLECTOR_PY = `
 import os, json, glob, time, urllib.request, urllib.error
 from datetime import datetime
@@ -269,7 +257,7 @@ function renderWindow(w, t) {
     )
     .child(
       div().w_full().h(6).rounded(3).bg(t.raised).overflow_hidden()
-        .child(div().h_full().rounded(3).bg(color).w(Math.max(4, Math.round((pctLeft / 100) * 380))))
+        .child(div().h_full().rounded(3).bg(color).w(`${pctLeft > 0 ? Math.max(2, Math.round(pctLeft)) : 0}%`))
     )
     .child(div().text_size(10).text_color(t.dim).child(`${pctUsed}% used`));
 }
@@ -303,7 +291,7 @@ function renderCard(p, t) {
               .bg(t.raised).border_1().border_color(t.border).text_size(10.5).text_color(t.muted)
               .hover(s => s.bg(t.hover).text_color(t.foreground).border_color(t.accent))
               .tooltip(`Open ${url}`)
-              .on_click(() => openUrl(url))
+              .on_click((_e, cx) => cx.open_url(url))
               .child("↗ Plan")
           )
         )

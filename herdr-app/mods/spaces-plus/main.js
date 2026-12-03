@@ -109,6 +109,7 @@ export default class SpacesPlus extends View {
   }
 
   checkNew(cx) {
+    if (window()?.visible === false) return;
     const now = Date.now();
     const sp = spaces();
     const ps = panes();
@@ -158,7 +159,7 @@ export default class SpacesPlus extends View {
       if (ready && this.ready[m.name] === false) for (const k of keys) if (JSON.parse(k)[0] === m.name) due.add(k);
       this.ready[m.name] = ready;
     }
-    if (window().active) {
+    if (window()?.active) {
       for (const k of keys) {
         const asks = this.git[k] || this.unsure.has(k);
         if (asks && !this.folded.has(JSON.parse(k)[0]) && now - (this.checked[k] ?? 0) > FALLBACK) due.add(k);
@@ -503,14 +504,27 @@ export default class SpacesPlus extends View {
       );
   }
 
-  compact({ w, i }, t) {
+  compact({ w, i, k, g }, t) {
+    const colors = shared("space.colors") ?? {};
+    const color = colors[w.id] ?? "ansi6";
+    const fill = color.startsWith("#") ? color : (MARK[color] ?? t[color]);
+    const fav = this.favicons[k];
+    const hasDot = w.status === "working" || w.status === "blocked" || w.status === "done";
+    const tip = `${i + 1}. ${w.name}${g?.branch ? ` (${g.branch})` : ""}`;
     return railCell(h_flex()
-      .id(`space-${w.id}`).relative().w(RAIL_CELL).h(26).rounded(6).justify_center().items_center()
-      .when(w.active, (el) => el.bg(t.selected))
+      .id(`space-${w.id}`).relative().w(RAIL_CELL).h(30).rounded(7).justify_center().items_center().cursor_pointer()
+      .tooltip(tip)
+      .when(w.active, (el) => el.bg(t.selected).border_1().border_color(t.accent + "66"))
       .when(!w.active, (el) => el.hover((s) => s.bg(t.hover)))
       .on_click(() => run("space.select", { id: w.id }))
-      .child(div().text_color(w.active ? t.foreground : t.muted).child(String(i + 1)))
-      .child(div().absolute().right(5).text_color(tone(t, w.status)).child(glyph(w.status))));
+      .child(
+        fav
+          ? h_flex().size(20).rounded(5).bg(t.raised).overflow_hidden().items_center().justify_center().child(image(fav).w(16).h(16).flex_none())
+          : h_flex().size(20).rounded(5).bg(fill).items_center().justify_center().text_size(10.5).font_bold().text_color("#ffffff").child(spaceAvatar(w.name))
+      )
+      .when(hasDot, (el) => el.child(
+        div().absolute().right(2).bottom(2).size(7).rounded(4).border_1().border_color(t.chrome).bg(tone(t, w.status))
+      )));
   }
 
   render() {

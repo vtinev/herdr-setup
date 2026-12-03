@@ -94,7 +94,20 @@ for tr in glob.glob(os.path.join(home, ".gemini", "antigravity-cli", "brain", "*
             fh.seek(max(0, sz - 65536))
             lines = fh.read().decode("utf-8", errors="ignore").splitlines()
         pending = {}
+        guessed_cwd = ""
         for line in lines:
+            if not guessed_cwd and ('"Path"' in line or '"CommandLine"' in line):
+                try:
+                    d0 = json.loads(line)
+                    for tc0 in d0.get("tool_calls") or []:
+                        a0 = tc0.get("args") or {}
+                        p0 = a0.get("Path") or ""
+                        if isinstance(p0, str) and p0.startswith("/") and "/.gemini/" not in p0 and "/mnt/c/" not in p0:
+                            parts = p0.split("/")
+                            guessed_cwd = "/".join(parts[:5]) if "Projects" in parts else os.path.dirname(p0)
+                            break
+                except Exception:
+                    pass
             if "invoke_subagent" not in line:
                 continue
             try:
@@ -116,7 +129,7 @@ for tr in glob.glob(os.path.join(home, ".gemini", "antigravity-cli", "brain", "*
                 items.append({
                     "id": f"ag-{cid}",
                     "engine": "antigravity",
-                    "cwd": "",
+                    "cwd": guessed_cwd,
                     "title": info["role"],
                     "role": "subagent",
                     "model": info["model"],

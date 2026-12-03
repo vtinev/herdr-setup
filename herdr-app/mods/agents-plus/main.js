@@ -93,7 +93,7 @@ export default class AgentsPlus extends View {
   }
 
   pollSubagents(cx, force) {
-    if (this.scanningSubs || window()?.active === false) return;
+    if (this.scanningSubs || window()?.visible === false || window()?.active === false) return;
     const anyWorking = agents().some(a => a.status === "working");
     if (!force && !anyWorking && !this.inProcessSubs.length) return;
     this.scanningSubs = true;
@@ -285,12 +285,16 @@ export default class AgentsPlus extends View {
     list = [...pinned, ...rest];
 
 
-    const { byAgent: inProcByAgent } = this.matchInProcessSubs(list, allPanes);
+    const { byAgent: inProcByAgent, unmatched: orphanSubs } = this.matchInProcessSubs(list, allPanes);
     const activeSubCount = list.reduce((n, a) => {
       const termKids = this.tree(all, a.address).filter(s => kidStatus(s.t, this.listed) === "working").length;
       const procKids = (inProcByAgent.get(a.address) ?? []).filter(s => s.status === "working").length;
       return n + termKids + procKids;
-    }, 0);
+    }, orphanSubs.filter(s => s.status === "working").length);
+    if (!checking() && this.lastActiveSubCount !== activeSubCount) {
+      this.lastActiveSubCount = activeSubCount;
+      setShared("agents-plus.activeSubs", activeSubCount);
+    }
 
     const spaceColors = shared("space.colors") ?? {};
     const spaceColorOf = (spaceId) => {
@@ -322,12 +326,22 @@ export default class AgentsPlus extends View {
     const row = (a, i, subs = [], procSubs = []) => {
       const pic = icon(a.program, 15, t.foreground);
       if (collapsed) {
+        const agentLabel = a.program?.name || "Agent";
+        const tip = `${i + 1}. ${label(a) || agentLabel} · ${a.space_name || "Workspace"} (${a.status})`;
+        const hasBadge = a.status === "working" || a.status === "blocked" || a.status === "done";
         return h_flex()
-          .id(`ag-${a.address}`).h(26).mx(6).px(2).rounded(6).flex_none().items_center().gap(4)
-          .when(a.focused, (el) => el.bg(t.selected)).hover((s) => s.bg(t.hover))
+          .id(`ag-${a.address}`).relative().w(32).h(30).mx(6).rounded(7).flex_none().items_center().justify_center().cursor_pointer()
+          .tooltip(tip)
+          .when(a.focused, (el) => el.bg(t.selected).border_1().border_color(t.accent + "66"))
+          .when(!a.focused, (el) => el.hover((s) => s.bg(t.hover)))
           .on_click(() => run("pane.focus", { pane: a.pane }))
-          .child(div().flex_1().min_w(0).whitespace_nowrap().text_right().text_color(a.focused ? t.foreground : t.muted).child(String(i + 1)))
-          .child(h_flex().w(14).flex_none().items_center().justify_center().child(this.status(t, a, true)));
+          .child(
+            h_flex().size(20).rounded(5).bg(t.raised).items_center().justify_center()
+              .child(pic ?? div().text_size(10.5).font_bold().text_color(t.muted).child(String(i + 1)))
+          )
+          .when(hasBadge, el => el.child(
+            div().absolute().right(1).bottom(1).size(7).rounded(4).border_1().border_color(t.chrome).bg(t[a.status] ?? t.accent)
+          ));
       }
 
       const when = this.since(a);
@@ -472,9 +486,18 @@ export default class AgentsPlus extends View {
           .child(svg("mods/workspace-chrome/chevron-right.svg").size(11).flex_none().text_color(t.dim)));
     };
 
+    const orphanRows = !collapsed && orphanSubs.length
+      ? [
+          h_flex().id("ag-orphans").px(4).pt(8).pb(3).flex_none().gap(6).items_center().text_size(10.8).font_semibold()
+            .child(div().text_color(t.muted).child("Background subagents"))
+            .child(div().px(5).py(0.5).rounded(4).bg(t.raised).text_size(10).text_color(t.dim).child(String(orphanSubs.length))),
+          ...orphanSubs.map((ps, idx) => this.inProcessSubRow(t, ps, idx === orphanSubs.length - 1, null)),
+        ]
+      : [];
+
     const rows = collapsed
       ? list.flatMap(withKids)
-      : groups.flatMap((g) => [header(g), ...(this.folded.has(g.id) ? [] : g.members.flatMap(withKids))]);
+      : [...groups.flatMap((g) => [header(g), ...(this.folded.has(g.id) ? [] : g.members.flatMap(withKids))]), ...orphanRows];
 
     return v_flex()
       .size_full().min_h(0).bg(t.chrome).border_t(1).border_color(t.border).text_size(13)

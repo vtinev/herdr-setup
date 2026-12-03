@@ -2,7 +2,7 @@
 
 ![Amber Phosphor Preview](herdr-app/preview.png)
 
-Open-source **Amber Phosphor** layout, themes, and 6 native GPUI workspace mods for [Herdr Desktop](https://herdr.dev) across **macOS, Linux, and Windows (+ WSL)**.
+Open-source **Amber Phosphor** layout, themes, and 8 native GPUI workspace mods for [Herdr Desktop](https://herdr.dev) across **macOS, Linux, and Windows (+ WSL)**.
 
 ## What's Included
 
@@ -10,11 +10,13 @@ Open-source **Amber Phosphor** layout, themes, and 6 native GPUI workspace mods 
 |---|---|---|
 | **Amber Phosphor Layout** | [`herdr-app/layouts/amber-phosphor.json`](herdr-app/layouts/amber-phosphor.json) | Custom chromeless workspace pairing `spaces-plus`, `agents-plus`, `tabs-plus`, framed card panes, and collapsible `files`/`changes` panels. Zero third-party mod dependencies. |
 | **Amber Phosphor Themes** | [`herdr-app/themes/`](herdr-app/themes) | `amber-phosphor` and `amber-phosphor-night` warm CRT palettes (`#181613` / `#100f0d` backgrounds, `#e5a445` phosphor accent). |
-| **`agents-plus`** | [`herdr-app/mods/agents-plus/`](herdr-app/mods/agents-plus) | Project-grouped 2-line agent cards + **live in-process subagent visualization** (tracks active Claude Code `Task` subagents and Antigravity `invoke_subagent` runs, model badges, and live tool actions). |
-| **`spaces-plus`** | [`herdr-app/mods/spaces-plus/`](herdr-app/mods/spaces-plus) | Auto-discovers each repo's `favicon.{svg,png,webp,ico}` (locally or over WSL/SSH) as its Space icon, falling back to colored initial tiles. |
+| **`agents-plus`** | [`herdr-app/mods/agents-plus/`](herdr-app/mods/agents-plus) | Project-grouped 2-line agent cards + **live in-process subagent visualization** (Claude Code `Task` & Antigravity `invoke_subagent` runs, model badges, live tool calls) + icon-badged `44px` collapsed rail. |
+| **`spaces-plus`** | [`herdr-app/mods/spaces-plus/`](herdr-app/mods/spaces-plus) | Auto-discovers each repo's `favicon.{svg,png,webp,ico}` (locally or over WSL/SSH) as its Space icon on both expanded rows and the collapsed `44px` rail. |
 | **`tabs-plus` + `tools-menu`** | [`herdr-app/mods/tabs-plus/`](herdr-app/mods/tabs-plus), [`herdr-app/mods/tools-menu/`](herdr-app/mods/tools-menu) | Tab bar with an extensible **Tools** popover menu and configurable Windows `×` minimize-to-taskbar behavior. |
-| **`memex`** | [`herdr-app/mods/memex/`](herdr-app/mods/memex) | Native GPUI browser for [`memex`](https://github.com/nicosuave/memex): cross-agent BM25 search, project/agent filters, formatted session reader, and 1-click session resume/transfer across Claude, Codex, Antigravity, and Kimi. |
-| **`plan-quotas`** | [`herdr-app/mods/plan-quotas/`](herdr-app/mods/plan-quotas) | Live rate-limit & quota dashboard for Claude Code (5h/7d OAuth utilization windows), Codex (`rate_limits`), Antigravity (24h/7d tokens), and Kimi Code. |
+| **`pane-plus`** | [`herdr-app/mods/pane-plus/`](herdr-app/mods/pane-plus) | Framed pane header that shortens WSL/remote POSIX home paths (`/home/<user>`, `/Users/<user>`) to `~`, shows a live git branch badge, and adds a 1-click `↓ Live` jump pill when scrolled up. |
+| **`status-plus`** | [`herdr-app/mods/status-plus/`](herdr-app/mods/status-plus) | Status bar with live `working`/`done`/`needs you` breakdowns, active subagent count, 1-click **Memex** & **Quotas** pills, and `Ctrl+Shift+M` / `Ctrl+Shift+U` hotkeys. |
+| **`memex`** | [`herdr-app/mods/memex/`](herdr-app/mods/memex) | Native GPUI browser for [`memex`](https://github.com/nicosuave/memex): cross-agent BM25 search (`/` to focus), formatted selectable Markdown turns (`TextView.markdown`), expandable long turns, and 1-click session resume/transfer. |
+| **`plan-quotas`** | [`herdr-app/mods/plan-quotas/`](herdr-app/mods/plan-quotas) | Responsive rate-limit & quota dashboard for Claude Code (5h/7d OAuth utilization windows), Codex (`rate_limits`), Antigravity (24h/7d tokens), and Kimi Code. |
 | **Local Coder (WSL / LM Studio)** | [`wsl/`](wsl) | Optional OpenCode wrapper (`local-coder`) that automatically swaps/loads a configured local LM Studio model before launching OpenCode. |
 
 Full architectural specification and agent build recipe: [`herdr-app/RECIPE.md`](herdr-app/RECIPE.md).
@@ -46,7 +48,7 @@ Useful flags:
 
 Copy any folder from `herdr-app/mods/<name>` into `~/.config/herdr-app/mods/` (or `herdr-app/themes/*.json` into `~/.config/herdr-app/themes/`). Herdr hot-reloads mods and themes live within a second.
 
-Both **`memex`** and **`plan-quotas`** register Command Palette actions (`Ctrl+Shift+P` → **Memex** / **Plan Quotas**), so they work in any layout even without `tabs-plus` or `tools-menu`.
+Both **`memex`** and **`plan-quotas`** register Command Palette actions (`Ctrl+Shift+P` → **Memex** / **Plan Quotas**) and global shortcuts (`Ctrl+Shift+M` and `Ctrl+Shift+U` via `status-plus`), focusing an existing tab in the current space instead of opening duplicates.
 
 ---
 
@@ -60,4 +62,4 @@ Both **`memex`** and **`plan-quotas`** register Command Palette actions (`Ctrl+S
 
 ## License
 
-Licensed under the [Apache License 2.0](LICENSE). `spaces-plus`, `agents-plus`, and `tabs-plus` include modified code derived from Herdr Desktop's Apache-2.0 shipped mods.
+Licensed under the [Apache License 2.0](LICENSE). `spaces-plus`, `agents-plus`, `tabs-plus`, `pane-plus`, and `status-plus` include modified code derived from Herdr Desktop's Apache-2.0 shipped mods.

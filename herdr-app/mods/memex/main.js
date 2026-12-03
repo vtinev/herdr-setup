@@ -1,7 +1,7 @@
 // Native Herdr Memex browser: fast mouse-driven search, project & agent filters,
 // formatted conversation reader, and 1-click session resume.
 import { View, div, svg, image } from "gpui-kit";
-import { v_flex, h_flex, InputState, Input } from "gpui-base";
+import { v_flex, h_flex, InputState, Input, TextView } from "gpui-base";
 import { spaces, machines, exec, run, theme, window, shared, checking } from "herdr";
 
 const MEMEX_BIN = "memex";
@@ -81,6 +81,7 @@ export default class MemexView extends View {
     this.error = null;
     this.copied = null;
     this.showOpenIn = false;
+    this.expandedTurns = new Set();
 
     this.searchInput = InputState.new({ placeholder: "Search prompts, code, decisions… (Enter)" });
     this.searchInput.on("change", (_e, cx) => {
@@ -178,6 +179,7 @@ export default class MemexView extends View {
     if (!sess?.session_id) return;
     this.selected = sess;
     this.turns = [];
+    this.expandedTurns.clear();
     this.loadingSession = true;
     const on = targetMachine();
     const id = sess.session_id;
@@ -453,21 +455,42 @@ export default class MemexView extends View {
           .children(this.turns.map((turn, i) => {
             const isUser = turn.role === "user";
             const text = String(turn.text ?? "").trim();
-            const shown = text.length > 1800 ? text.slice(0, 1800) + "\n… (truncated)" : text;
-            return v_flex().id(`mx-turn-${i}`).flex_none().p(12).gap(6).rounded(9)
+            const turnKey = `${sel.session_id}-${i}`;
+            const isLong = text.length > 2400;
+            const expanded = this.expandedTurns.has(turnKey);
+            const shown = isLong && !expanded ? text.slice(0, 2400) + "\n\n*… (truncated)*" : text;
+            return v_flex().id(`mx-turn-${i}`).flex_none().p(12).gap(8).rounded(9)
               .bg(isUser ? t.selected : t.surface)
               .border_1().border_color(isUser ? t.accent + "55" : t.border)
               .child(
-                h_flex().items_center().justify_between()
+                h_flex().items_center().justify_between().gap(8)
                   .child(div().text_size(10.5).font_semibold().text_color(isUser ? t.accent : t.muted).child(isUser ? "YOU" : (sel.source || "AGENT").toUpperCase()))
                   .child(
-                    div().id(`mx-cp-${i}`).px(6).py(1).rounded(4).cursor_pointer().text_size(10).text_color(t.dim)
-                      .hover(s => s.bg(t.raised).text_color(t.foreground))
-                      .on_click((_e, cx) => { cx.write_to_clipboard(text); this.copied = i; cx.notify(); })
-                      .child(this.copied === i ? "Copied" : "Copy")
+                    h_flex().items_center().gap(6)
+                      .when(isLong, el =>
+                        el.child(
+                          div().id(`mx-exp-${i}`).px(6).py(1).rounded(4).cursor_pointer().text_size(10).text_color(t.accent)
+                            .hover(s => s.bg(t.raised))
+                            .on_click((_e, cx) => {
+                              expanded ? this.expandedTurns.delete(turnKey) : this.expandedTurns.add(turnKey);
+                              cx.notify();
+                            })
+                            .child(expanded ? "Show less" : `Expand (${Math.round(text.length / 1000)}k chars)`)
+                        )
+                      )
+                      .child(
+                        div().id(`mx-cp-${i}`).px(6).py(1).rounded(4).cursor_pointer().text_size(10).text_color(t.dim)
+                          .hover(s => s.bg(t.raised).text_color(t.foreground))
+                          .on_click((_e, cx) => { cx.write_to_clipboard(text); this.copied = i; cx.notify(); })
+                          .child(this.copied === i ? "Copied" : "Copy")
+                      )
                   )
               )
-              .child(div().text_size(12.3).text_color(t.foreground).child(shown));
+              .child(
+                TextView.markdown(`mx-md-${turnKey}-${expanded ? "full" : "cut"}`, shown)
+                  .raw_html(false)
+                  .selectable(true)
+              );
           }))
       );
   }
@@ -477,6 +500,7 @@ export default class MemexView extends View {
     return v_flex().id("memex-root").size_full().min_h(0).bg(t.background).text_color(t.foreground).text_size(13).track_focus(this.handle)
       .on_key_down((e, cx) => {
         if (e.key === "escape" && this.typing) { this.typing = false; this.handle.focus(); cx.stop_propagation(); cx.notify(); }
+        else if (e.key === "/" && !this.typing) { this.searchInput.focus(); cx.stop_propagation(); cx.notify(); }
       })
       .child(
         h_flex().h(46).flex_none().px(14).gap(10).items_center().bg(t.chrome).border_b(1).border_color(t.border)

@@ -96,7 +96,7 @@
                 "pane": {
                   "header": {
                     "content": {
-                      "mod": "pane"
+                      "mod": "pane-plus"
                     },
                     "reveal": "always",
                     "height": 30,
@@ -158,7 +158,7 @@
           "id": "status",
           "type": "block",
           "content": {
-            "mod": "workspace-status"
+            "mod": "status-plus"
           },
           "size": {
             "px": 28

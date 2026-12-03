@@ -61,6 +61,19 @@ if not args.keep_settings:
     save_backup(Path("settings.json"))
     shutil.copy2(source / "settings.json", dest / "settings.json")
 
+# Merge keys.json non-destructively (do not overwrite existing user bindings)
+keys_src_path = source / "keys.json"
+if keys_src_path.exists():
+    keys_dest_path = dest / "keys.json"
+    save_backup(Path("keys.json"))
+    existing_keys = json.loads(keys_dest_path.read_text(encoding="utf-8-sig")) if keys_dest_path.exists() else {}
+    src_keys = json.loads(keys_src_path.read_text(encoding="utf-8"))
+    for section, bindings in src_keys.items():
+        sec = existing_keys.setdefault(section, {})
+        for k, v in bindings.items():
+            sec.setdefault(k, v)
+    keys_dest_path.write_text(json.dumps(existing_keys, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
 # Merge programs.json non-destructively
 prog_path = dest / "programs.json"
 save_backup(Path("programs.json"))
@@ -89,4 +102,4 @@ if backed_up:
     print(f"Backed up overwritten files to {backup}")
 else:
     shutil.rmtree(backup, ignore_errors=True)
-print(f"Installed Amber Phosphor layout, themes, and 6 mods to {dest}")
+print(f"Installed Amber Phosphor layout, themes, and 8 mods to {dest}")
