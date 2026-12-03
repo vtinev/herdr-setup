@@ -42,7 +42,7 @@ Each folder installs on its own. Click a picture for its details and full screen
 <td width="50%" valign="top"><a href="packages/toolbar"><img src="packages/toolbar/preview.png" alt="Tabs, Tools &amp; Status"></a><br><strong><a href="packages/toolbar">Tabs, Tools &amp; Status</a></strong><br>A tab bar with a Tools menu, and a status bar that counts your agents and shows how many need you. Includes Session Reader (unofficial, needs Memex by nicosuave) and Plan Quotas, which its buttons open.</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><a href="packages/open-outside"><img src="packages/open-outside/preview.png" alt="Open Outside"></a><br><strong><a href="packages/open-outside">Open Outside</a></strong><br>Ctrl-click any file path your agent prints and it opens where you want it: images, PDFs and videos in their normal app, code in VS Code or Zed at the right line. One shortcut opens the whole project in your editor. Made for Windows with WSL, where paths usually break.</td>
+<td width="50%" valign="top"><a href="packages/open-outside"><img src="packages/open-outside/preview.png" alt="Open Outside"></a><br><strong><a href="packages/open-outside">Open Outside</a></strong><br>Ctrl-click any file path your agent prints and it opens where you want it: images, PDFs and videos in their normal app, code in VS Code or Zed at the right line. One shortcut opens the whole project in your editor. For Windows, WSL, macOS and Linux.</td>
 <td width="50%" valign="top"></td>
 </tr>
 </table>

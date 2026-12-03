@@ -2,10 +2,10 @@
 // Given props { file, on } it opens that file and closes, so other mods can use it.
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { checking, closeOverlay, focused, panes, props, spaces, theme, window } from "herdr";
-import { EDITORS, failed, openPath, openProject, prefer, preferred } from "./launch.js";
+import { checking, closeOverlay, focused, panes, props, spaces, theme } from "herdr";
+import { EDITORS, failed, openPath, openProject, platform, prefer, preferred } from "./launch.js";
 
-const folderName = () => ({ windows: "File Explorer", macos: "Finder" }[window()?.platform] ?? "File manager");
+const folderName = () => ({ windows: "File Explorer", macos: "Finder" }[platform()] ?? "File manager");
 
 // The folder and machine of a pane (the focused one unless given).
 function target() {

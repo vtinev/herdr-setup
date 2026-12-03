@@ -1,5 +1,5 @@
 // Finds the clicked file on its own machine, then opens it in an editor or its normal app.
-import { exec, hc, notify, settings, shared, setShared, spaces, window } from "herdr";
+import { appHome, exec, hc, notify, settings, shared, setShared, spaces, window } from "herdr";
 import { assertPath, distroOf, editorArgs, isImage, opensInViewer, psArgs, psQuote } from "./paths.js";
 
 const CHOICE = "open-outside.editor";
@@ -7,7 +7,9 @@ export const EDITORS = [{ id: "vscode", name: "VS Code" }, { id: "zed", name: "Z
 export const preferred = () => (EDITORS.some((e) => e.id === shared(CHOICE)) ? shared(CHOICE) : "vscode");
 export const prefer = (id) => setShared(CHOICE, id);
 
-const isWindows = () => window()?.platform === "windows";
+// window() is null until Herdr's window is ready; Herdr's own folder tells the system too.
+export const platform = () => window()?.platform ?? (/^[a-z]:|^\\\\/i.test(appHome()) ? "windows" : appHome().startsWith("/Users/") ? "macos" : "linux");
+const isWindows = () => platform() === "windows";
 // In Herdr's WSL mode "this computer" is the distro.
 const isPosix = (machine) => Boolean(machine) || !isWindows() || Boolean(settings().wsl);
 
@@ -56,26 +58,49 @@ exit 0`;
 
 async function find(path, cwd, machine) {
   assertPath(path);
+  const projects = spaces().filter((s) => (s.machine ?? null) === (machine ?? null) && s.folder).map((s) => s.folder);
   if (isPosix(machine)) {
-    const projects = spaces().filter((s) => (s.machine ?? null) === (machine ?? null) && s.folder).map((s) => s.folder);
     const r = ok(await exec("sh", ["-c", FIND, "open", path, cwd ?? "", ...projects], { on: machine, timeout: 10000 }), "Not found");
     const [kind, abs, real, root, user, boot, distroRoot, win] = r.stdout.split("\n");
     return { path: abs, real, dir: kind === "d", root, user, boot, distro: distroOf(distroRoot), win: win || null };
   }
-  // Windows paths, on this computer.
+  // Windows paths, on this computer. Git Bash prints C:\ as /c/.
   const r = ok(await powershell(`
-    $p = ${psQuote(path)}; $c = ${psQuote(cwd ?? "")}
-    if ($p -match '^~[\\\\/]') { $p = Join-Path $HOME $p.Substring(2) }
-    if (-not [IO.Path]::IsPathRooted($p)) { $p = Join-Path $c $p }
-    if (-not (Test-Path -LiteralPath $p)) { throw ('Not found: ' + $p) }
-    $i = Get-Item -LiteralPath $p -Force
+    $p = ${psQuote(path.replace(/^\/([a-z])\//i, "$1:/"))}; $c = ${psQuote(cwd ?? "")}
+    if ($p -eq '~') { $p = $HOME } elseif ($p -match '^~[\\\\/]') { $p = Join-Path $HOME $p.Substring(2) }
+    function Top($d) { while ($d -and -not (Test-Path -LiteralPath (Join-Path $d.FullName '.git'))) { $d = $d.Parent }; $d }
+    $found = $null
+    if ([IO.Path]::IsPathRooted($p)) { if (Test-Path -LiteralPath $p) { $found = $p } }
+    else {
+      $near = @()
+      if ($c -and (Test-Path -LiteralPath $c -PathType Container)) {
+        $near += $c
+        $top = Top (Get-Item -LiteralPath $c -Force)
+        if ($top) { $near += $top.FullName }
+      }
+      foreach ($d in $near) { $try = Join-Path $d $p; if (Test-Path -LiteralPath $try) { $found = $try; break } }
+      if (-not $found -and $p -notmatch '^\\.{1,2}([\\\\/]|$)') {
+        $more = @(${projects.map(psQuote).join(", ")})
+        if ($near) {
+          $one = @(Get-ChildItem -LiteralPath $near[0] -Directory -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+          $more += $one
+          $more += @($one | ForEach-Object { Get-ChildItem -LiteralPath $_ -Directory -ErrorAction SilentlyContinue } | ForEach-Object { $_.FullName })
+        }
+        $hits = @($more | Where-Object { $_ } | ForEach-Object { Join-Path $_ $p } | Where-Object { Test-Path -LiteralPath $_ } | ForEach-Object { (Get-Item -LiteralPath $_ -Force).FullName } | Sort-Object -Unique)
+        if ($hits.Count -gt 1) { throw ('Found in more than one project: ' + $p) }
+        if ($hits.Count) { $found = $hits[0] }
+      }
+    }
+    if (-not $found) { throw ('Not found: ' + $p) }
+    $i = Get-Item -LiteralPath $found -Force
     if ($i.PSIsContainer) { 'd' } else { 'f' }
     $i.FullName
-    $d = if ($i.PSIsContainer) { $i } else { $i.Directory }
-    while ($d -and -not (Test-Path -LiteralPath (Join-Path $d.FullName '.git'))) { $d = $d.Parent }
-    if ($d) { $d.FullName } else { '' }`), "Not found");
-  const [kind, abs, root] = r.stdout.split(/\r?\n/);
-  return { path: abs, real: abs, dir: kind === "d", root: root ?? "", win: abs };
+    $d = Top $(if ($i.PSIsContainer) { $i } else { $i.Directory })
+    if ($d) { $d.FullName } else { '' }
+    $t = @($i.Target)[0]
+    if ($i.LinkType -eq 'SymbolicLink' -and $t) { if ([IO.Path]::IsPathRooted($t)) { $t } else { [IO.Path]::GetFullPath((Join-Path (Split-Path $i.FullName) $t)) } } else { $i.FullName }`), "Not found");
+  const [kind, abs, root, real] = r.stdout.split(/\r?\n/);
+  return { path: abs, real, dir: kind === "d", root, win: real };
 }
 
 const BOOT = "/proc/sys/kernel/random/boot_id";
@@ -99,33 +124,54 @@ async function locate(path, cwd, machine) {
   return { ...item, win: null, ssh: entry.target };
 }
 
+// windows: the usual folders, then the PATH (a "code" there sits in a bin folder next to Code.exe).
 const PROGRAMS = {
   vscode: {
     windows: ["$env:LOCALAPPDATA/Programs/Microsoft VS Code/Code.exe", "$env:ProgramFiles/Microsoft VS Code/Code.exe"],
-    cli: ["code", "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code"],
+    path: "Get-Command code.cmd, Code.exe -CommandType Application -ErrorAction SilentlyContinue | ForEach-Object { $_.Source; Join-Path (Split-Path (Split-Path $_.Source)) 'Code.exe' } | Where-Object { $_ -like '*.exe' }",
+    cli: ["code", "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code", "~/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code",
+      "/snap/bin/code", "/var/lib/flatpak/exports/bin/com.visualstudio.code", "~/.local/share/flatpak/exports/bin/com.visualstudio.code", "code-oss"],
   },
   zed: {
     windows: ["$env:LOCALAPPDATA/Programs/Zed/bin/Zed.exe", "$env:ProgramFiles/Zed/bin/Zed.exe"],
-    cli: ["zed", "zeditor", "/Applications/Zed.app/Contents/MacOS/cli"],
+    path: "Get-Command zed.exe -CommandType Application -ErrorAction SilentlyContinue | ForEach-Object { $_.Source }",
+    cli: ["zed", "zeditor", "zed-editor", "/Applications/Zed.app/Contents/MacOS/cli", "~/Applications/Zed.app/Contents/MacOS/cli", "~/.local/bin/zed",
+      "/var/lib/flatpak/exports/bin/dev.zed.Zed", "~/.local/share/flatpak/exports/bin/dev.zed.Zed"],
   },
 };
 
 const MISSING = 3;
-const RUN_FIRST = `n=$1; shift; exe=; while [ "$n" -gt 0 ]; do [ -z "$exe" ] && command -v "$1" >/dev/null 2>&1 && exe=$1; shift; n=$((n-1)); done
+// The first program that exists, without waiting for it to close: a viewer or editor may stay open,
+// and Herdr ends what runs too long. An error in the first moments is reported.
+const START = `n=$1; shift; exe=
+while [ "$n" -gt 0 ]; do
+  p=$1; shift; n=$((n-1))
+  case $p in "~/"*) p=$HOME/\${p#"~/"};; esac
+  [ -z "$exe" ] && command -v "$p" >/dev/null 2>&1 && exe=$p
+done
 [ -n "$exe" ] || exit ${MISSING}
-"$exe" "$@"`;
+if command -v setsid >/dev/null 2>&1; then setsid "$exe" "$@" </dev/null >/dev/null 2>&1 &
+else nohup "$exe" "$@" </dev/null >/dev/null 2>&1 & fi
+pid=$!
+for i in 1 2 3 4 5 6 7 8; do
+  kill -0 "$pid" 2>/dev/null || { wait "$pid" && exit 0; echo "\${exe##*/} reported an error" >&2; exit 1; }
+  sleep 0.2
+done
+exit 0`;
+const start = (programs, args) => exec("sh", ["-c", START, "open", String(programs.length), ...programs, ...args], { timeout: 20000 });
+const desktop = () => (platform() === "macos" ? "open" : "xdg-open");
 
 async function startEditor(id, item) {
-  const args = editorArgs(id, item), { windows, cli } = PROGRAMS[id];
+  const args = editorArgs(id, item), { windows, path, cli } = PROGRAMS[id];
   if (isWindows()) {
     const list = windows.map((w) => { const [root, ...rest] = w.split("/"); return `(Join-Path ${root} ${psQuote(rest.join("\\"))})`; }).join(", ");
     return powershell(`
-      $exe = @(${list}) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+      $exe = @(${list}) + @(${path}) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
       if (-not $exe) { exit ${MISSING} }
       Remove-Item Env:ELECTRON_RUN_AS_NODE, Env:VSCODE_IPC_HOOK_CLI -ErrorAction SilentlyContinue
       Start-Process -FilePath $exe${id === "zed" ? " -WindowStyle Hidden" : ""} -ArgumentList (${psArgs(args)})`);
   }
-  return exec("sh", ["-c", RUN_FIRST, "open", String(cli.length), ...cli, ...args], { timeout: 20000 });
+  return start(cli, args);
 }
 
 async function edit(item, id = null) {
@@ -165,7 +211,7 @@ async function view(item) {
     const copy = item.wsl && isImage(item.win) ? COPY : "";
     return ok(await powershell(`$f = ${psQuote(assertPath(item.win))}; ${copy} [void][Diagnostics.Process]::Start($f)`), "No app opens this file");
   }
-  return ok(await exec(window()?.platform === "macos" ? "open" : "xdg-open", [item.real]), "No app opens this file");
+  return ok(await start([desktop()], [item.real]), `${desktop()} isn't available`);
 }
 
 const viewable = (item) => !item.dir && !item.ssh && opensInViewer(isWindows() ? item.win ?? "" : item.real);
@@ -182,7 +228,7 @@ export async function openProject(folder, machine, editor) {
   if (editor !== "folder") return edit(item, editor);
   if (item.ssh) throw new Error("Folders on SSH machines open in an editor only");
   if (isWindows()) return ok(await powershell(`Start-Process explorer.exe -ArgumentList (${psArgs([item.win])})`), "Explorer didn't open");
-  return ok(await exec(window()?.platform === "macos" ? "open" : "xdg-open", [item.path]), "The folder didn't open");
+  return ok(await start([desktop()], [item.path]), `${desktop()} isn't available`);
 }
 
 export const failed = (e) => notify({ title: "Couldn't open it", body: String(e?.message ?? e), level: "error" });

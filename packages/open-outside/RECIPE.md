@@ -1,6 +1,6 @@
 # Open Outside
 
-Ctrl-click (Cmd-click on macOS) any file path your agent prints and it opens where you want it: images, PDFs and videos in their normal app, code in VS Code or Zed at the right line. One shortcut opens the whole project in your editor. Made for Windows with WSL, where paths usually break.
+Ctrl-click (Cmd-click on macOS) any file path your agent prints and it opens where you want it: images, PDFs and videos in their normal app, code in VS Code or Zed at the right line. One shortcut opens the whole project in your editor. For Windows, WSL, macOS and Linux.
 
 ![Open Outside](preview.png)
 
@@ -23,7 +23,8 @@ Ctrl-click (Cmd-click on macOS) any file path your agent prints and it opens whe
 - **Your editor** is VS Code until you pick Zed in the menu. The last pick stays on top. If it isn't installed, clicks use the other one.
 - **The project** is the Git project around the pane's folder, or the folder itself.
 - **Short paths** such as `docs/shot.png` are tried in the terminal's folder, then in its Git project. If they aren't there, it looks up to two folders down and in your open spaces, and opens the file only when there is exactly one match.
-- **WSL:** files open with VS Code's WSL extension or Zed's WSL support. A `/mnt/c` path opens as a Windows file.
+- **Editors are found** in their usual folders and on the PATH, including Snap and Flatpak on Linux.
+- **On Windows with WSL,** files open with VS Code's WSL extension or Zed's WSL support. A `/mnt/c` path opens as a Windows file.
 - **WSL images** open as a read-only copy from the Windows temp folder, because Photos asks for permission on every WSL file. Copies older than a day are removed the next time you open a WSL image.
 - **Programs never run from a click.** Scripts and programs open in the editor. A link is followed to the real file before its type is checked.
 - Problems show as a Herdr notification, such as `Not found`.
@@ -42,7 +43,7 @@ Ctrl-click (Cmd-click on macOS) any file path your agent prints and it opens whe
 - It handles every file click, so put it after more specific mods in the layout's `link_handlers`.
 - VS Code needs its WSL or Remote - SSH extension for files that aren't on this computer.
 - On SSH machines everything opens in the editor, images too.
-- **Tested on Windows 11 with WSL 2, VS Code and Zed.** SSH, macOS and Linux are written but not tested.
+- **Tested in Herdr on Windows 11**, with Windows files and with WSL 2. The macOS and Linux code was tested with stand-in apps, not yet on a real Mac or Linux desktop. SSH is not tested.
 
 ## Done when
 
