@@ -1,0 +1,71 @@
+// Draws the gallery covers (preview.png) from the real screenshots taken by shoot.ps1.
+// usage: node covers.mjs SHOTS_DIR ICONS_DIR [OUT_DIR]   Needs playwright-core (PLAYWRIGHT=path) and JetBrains Mono.
+import { readFileSync, mkdirSync, existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join, resolve } from "node:path";
+import { createRequire } from "node:module";
+
+const [shots, icons, out] = process.argv.slice(2);
+const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? "playwright-core");
+const uri = (f, type) => `data:${type};base64,${readFileSync(f).toString("base64")}`;
+const shot = Object.fromEntries(["full", "memex", "plan-quotas", "agents-plus", "project-logos", "pane-plus", "toolbar"].map(n => [n, uri(join(shots, `${n}.png`), "image/png")]));
+const logo = n => existsSync(join(icons, `${n}.svg`)) ? uri(join(icons, `${n}.svg`), "image/svg+xml") : null;
+const AGENTS = ["claude", "codex", "antigravity", "kimi"];
+
+// A card: screenshot, crop [x, y, w, h] on a 2000x1250 screenshot, then left, top, width on the 1600x1000 cover.
+const COVERS = {
+  "herdr-app": { kind: "Herdr layout", title: ["Amber", "Phosphor"], line: "A warm, glowing workspace that shows which agent needs you.", foot: "Works with any agent in Herdr",
+    cards: [["full", [0, 0, 2000, 1250], 700, 100, 850], ["full", [0, 0, 418, 290], 672, 520, 400], ["full", [0, 344, 418, 616], 1128, 330, 400]] },
+  "packages/agents-plus": { kind: "Herdr mod", title: ["Agents", "Plus"], line: "Every agent, and the helpers it runs, in one live list.", foot: "Works with any agent in Herdr",
+    cards: [["agents-plus", [1086, 52, 862, 220], 1010, 760, 520], ["agents-plus", [56, 56, 826, 860], 740, 90, 640], ["agents-plus", [936, 52, 97, 262], 1420, 150, 130]] },
+  "packages/project-logos": { kind: "Herdr mod", title: ["Project", "Logos"], line: "Find projects by their own logo, with branch and sync at a glance.",
+    cards: [["project-logos", [1086, 120, 862, 560], 880, 450, 640], ["project-logos", [56, 56, 826, 400], 700, 140, 760], ["project-logos", [936, 60, 97, 388], 1420, 420, 130]] },
+  "packages/pane-plus": { kind: "Herdr mod", title: ["Pane", "Plus"], line: "Know the agent, folder, branch and status of every pane.", foot: "Works with any agent in Herdr",
+    cards: [["pane-plus", [56, 56, 930, 690], 700, 90, 640], ["pane-plus", [1013, 56, 931, 520], 960, 350, 590], ["pane-plus", [1013, 638, 931, 384], 720, 640, 600]] },
+  "packages/plan-quotas": { kind: "Herdr mod", title: ["Plan", "Quotas"], line: "Check your coding plan limits before you hit them.", foot: "A card for every agent in Herdr",
+    cards: [["plan-quotas", [38, 151, 951, 491], 690, 70, 650], ["plan-quotas", [1011, 665, 951, 372], 930, 375, 620], ["plan-quotas", [38, 665, 951, 372], 720, 660, 620]] },
+  "packages/session-reader": { kind: "Herdr mod · unofficial", title: ["Session", "Reader"], line: "Search, read and resume your past agent chats.", note: "Needs Memex by nicosuave",
+    cards: [["memex", [922, 82, 1078, 1030], 860, 80, 690], ["memex", [354, 142, 562, 774], 690, 330, 420], ["memex", [6, 90, 340, 312], 1240, 660, 300]] },
+  "packages/toolbar": { kind: "Herdr mods", title: ["Tabs, Tools", "& Status"], line: "One bar for your tabs and tools, one that counts your agents.", small: true, foot: "Works with any agent in Herdr",
+    cards: [["toolbar", [14, 0, 1056, 96], 690, 130, 850], ["toolbar", [1250, 0, 520, 96], 960, 262, 560], ["toolbar", [1410, 126, 562, 335], 960, 385, 560], ["toolbar", [0, 1188, 1190, 62], 690, 770, 850], ["toolbar", [1330, 1188, 650, 62], 960, 845, 560]] },
+};
+
+const card = ([src, [x, y, w, h], left, top, width], z) => {
+  const k = width / w;
+  return `<div class="card" style="left:${left}px;top:${top}px;width:${width}px;height:${h * k}px;z-index:${z + 2}">
+    <img src="${shot[src]}" style="width:${2000 * k}px;left:${-x * k}px;top:${-y * k}px"></div>`;
+};
+const html = c => `<!doctype html><style>
+*{margin:0;box-sizing:border-box}
+body{width:1600px;height:1000px;overflow:hidden;position:relative;background:#0f0e0c;font-family:"JetBrains Mono","JetBrainsMono Nerd Font",monospace;color:#e8dfd0}
+.glow{position:absolute;inset:0;background:radial-gradient(900px 620px at 8% 45%,#3a2812 0,#0f0e0c00 70%)}
+.beam{position:absolute;inset:0;clip-path:polygon(67% 0,100% 0,100% 100%,46% 100%);background:linear-gradient(200deg,#6b4718 0,#4a3012 38%,#2c1d0c 74%,#1a120a 100%)}
+.edge{position:absolute;inset:0;clip-path:polygon(66.7% 0,67% 0,46% 100%,45.7% 100%);background:#c98f3c;opacity:.75}
+.lines{position:absolute;inset:0;background:repeating-linear-gradient(0deg,#0000 0 3px,#00000038 3px 5px);z-index:1}
+.vig{position:absolute;inset:0;background:radial-gradient(120% 120% at 50% 50%,#0000 62%,#000000a0 100%);z-index:1}
+.text{position:absolute;left:84px;top:0;width:590px;height:100%;z-index:20;display:flex;flex-direction:column;justify-content:center}
+.kind{position:absolute;top:84px;font-size:25px;color:#f0b254;border-left:9px solid #f0b254;padding-left:17px;line-height:34px;white-space:nowrap}
+h1{font-size:${c.small ? 80 : 104}px;line-height:1.06;font-weight:800;letter-spacing:-.045em;color:#f7b955;text-shadow:0 0 2px #ffdf9c,0 0 26px #e5a445a8,0 0 70px #e5a44566;white-space:nowrap}
+p{margin-top:34px;font-size:32px;line-height:1.42;color:#e8dfd0;max-width:540px;text-wrap:balance}
+.note{margin-top:22px;font-size:22px;color:#b7a791}
+.foot{position:absolute;bottom:84px}.foot div{font-size:24px;color:#b7a791}.logos{display:flex;gap:16px;margin-top:18px}.logos:empty{display:none}
+.logos span{width:60px;height:60px;border-radius:15px;background:#27231e;border:1px solid #453d33;display:grid;place-items:center}
+.logos img{width:34px;height:34px;object-fit:contain}
+.card{position:absolute;overflow:hidden;border-radius:16px;background:#181613;box-shadow:0 0 0 1.5px #5a4a33,0 10px 22px #0009,0 30px 70px #000a}
+.card img{position:absolute;max-width:none}
+</style><div class="glow"></div><div class="beam"></div><div class="edge"></div><div class="lines"></div><div class="vig"></div>
+<div class="text"><div class="kind">${c.kind}</div><h1>${c.title.map(t => t.replace("&", "&amp;")).join("<br>")}</h1><p>${c.line}</p>${c.note ? `<div class="note">${c.note}</div>` : ""}
+<div class="foot"><div>${c.foot ?? ""}</div><section class="logos">${(c.logos ?? []).map(logo).filter(Boolean).map(l => `<span><img src="${l}"></span>`).join("")}</section></div></div>
+${c.cards.map(card).join("")}`;
+
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1.4 });
+for (const [dir, c] of Object.entries(COVERS)) {
+  await page.setContent(html(c)); await page.evaluate(() => Promise.all([...document.images].map(i => i.decode())));
+  const dest = out ? join(out, dir.split("/").pop() + ".png") : join(repo, dir, "preview.png");
+  mkdirSync(dirname(dest), { recursive: true });
+  await page.screenshot({ path: dest });
+  console.log(dest);
+}
+await browser.close();

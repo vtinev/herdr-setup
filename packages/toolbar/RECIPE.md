@@ -1,10 +1,10 @@
 # Tabs, Tools & Status
 
-A tab bar with a Tools menu and a status bar that counts your agents. Includes Session Reader (unofficial, needs Memex by nicosuave) and Plan Quotas, which its buttons open.
+A tab bar with a Tools menu, and a status bar that counts your agents and shows how many need you. Includes Session Reader (unofficial, needs Memex by nicosuave) and Plan Quotas, which its buttons open.
 
 ![Tabs, Tools & Status](preview.png)
 
-*A real screenshot of the addon, showing sample data.*
+*Made from real screenshots showing sample data. [Full screenshot](screenshot.png).*
 
 ## What you see
 

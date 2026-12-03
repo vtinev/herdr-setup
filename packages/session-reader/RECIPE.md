@@ -1,12 +1,12 @@
 # Session Reader for Memex
 
-> Unofficial. Needs [Memex by nicosuave](https://github.com/nicosuave/memex), who made the search tool. Not affiliated with that project.
-
-A tab for finding, reading and reopening past coding-agent chats. Filters on the left, chats in the middle, the full conversation on the right.
+Search, read and resume past chats from your coding agents, or continue one in a different agent. Filters on the left, chats in the middle, the full conversation on the right.
 
 ![Session Reader for Memex](preview.png)
 
-*A real screenshot of the addon, showing sample data.*
+> Unofficial. Needs [Memex by nicosuave](https://github.com/nicosuave/memex), who made the search tool. Not affiliated with that project.
+
+*Made from real screenshots showing sample data. [Full screenshot](screenshot.png).*
 
 ## What you see
 

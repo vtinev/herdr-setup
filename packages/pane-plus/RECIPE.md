@@ -1,10 +1,10 @@
 # Pane Plus
 
-A bar above each pane showing its program, short folder path, Git branch and a button for jumping to the newest output.
+A slim bar on every pane that shows which agent it is, its folder, its Git branch and whether it needs you. Scrolled up? One click on Live takes you back to the newest line.
 
 ![Pane Plus](preview.png)
 
-*A real screenshot of the addon, showing sample data.*
+*Made from real screenshots showing sample data. [Full screenshot](screenshot.png).*
 
 ## What you see
 

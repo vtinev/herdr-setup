@@ -111,7 +111,7 @@
               "id": "spaces",
               "type": "block",
               "content": {
-                "mod": "spaces-plus"
+                "mod": "project-logos"
               },
               "size": {
                 "weight": 1

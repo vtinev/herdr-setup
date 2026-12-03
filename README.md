@@ -8,15 +8,15 @@ Open-source **Amber Phosphor** layout, themes, and 8 native GPUI workspace mods 
 
 | Component | Path | Description |
 |---|---|---|
-| **Amber Phosphor Layout** | [`herdr-app/layouts/amber-phosphor.json`](herdr-app/layouts/amber-phosphor.json) | Custom chromeless workspace pairing `spaces-plus`, `agents-plus`, `tabs-plus`, framed card panes, and collapsible `files`/`changes` panels. Zero third-party mod dependencies. |
+| **Amber Phosphor Layout** | [`herdr-app/layouts/amber-phosphor.json`](herdr-app/layouts/amber-phosphor.json) | Custom chromeless workspace pairing `project-logos`, `agents-plus`, `tabs-plus`, framed card panes, and collapsible `files`/`changes` panels. Zero third-party mod dependencies. |
 | **Amber Phosphor Themes** | [`herdr-app/themes/`](herdr-app/themes) | `amber-phosphor` and `amber-phosphor-night` warm CRT palettes (`#181613` / `#100f0d` backgrounds, `#e5a445` phosphor accent). |
 | **`agents-plus`** | [`herdr-app/mods/agents-plus/`](herdr-app/mods/agents-plus) | Project-grouped 2-line agent cards + **live in-process subagent visualization** (Claude Code `Task` & Antigravity `invoke_subagent` runs, model badges, live tool calls) + icon-badged `44px` collapsed rail. |
-| **`spaces-plus`** | [`herdr-app/mods/spaces-plus/`](herdr-app/mods/spaces-plus) | Auto-discovers each repo's `favicon.{svg,png,webp,ico}` (locally or over WSL/SSH) as its Space icon on both expanded rows and the collapsed `44px` rail. |
+| **`project-logos`** | [`herdr-app/mods/project-logos/`](herdr-app/mods/project-logos) | Auto-discovers each repo's `favicon.{svg,png,webp,ico}` (locally or over WSL/SSH) as its Space icon on both expanded rows and the collapsed `44px` rail. |
 | **`tabs-plus` + `tools-menu`** | [`herdr-app/mods/tabs-plus/`](herdr-app/mods/tabs-plus), [`herdr-app/mods/tools-menu/`](herdr-app/mods/tools-menu) | Tab bar with an extensible **Tools** popover menu and configurable Windows `×` minimize-to-taskbar behavior. |
 | **`pane-plus`** | [`herdr-app/mods/pane-plus/`](herdr-app/mods/pane-plus) | Framed pane header that shortens WSL/remote POSIX home paths (`/home/<user>`, `/Users/<user>`) to `~`, shows a live git branch badge, and adds a 1-click `↓ Live` jump pill when scrolled up. |
 | **`status-plus`** | [`herdr-app/mods/status-plus/`](herdr-app/mods/status-plus) | Status bar with live `working`/`done`/`needs you` breakdowns, active subagent count, 1-click **Sessions** & **Quotas** pills, and `Ctrl+Shift+M` / `Ctrl+Shift+U` hotkeys. |
 | **Session Reader for Memex** (`memex`) | [`herdr-app/mods/memex/`](herdr-app/mods/memex) | Unofficial native GPUI browser for nicosuave's [`memex`](https://github.com/nicosuave/memex): cross-agent BM25 search (`/` to focus), formatted selectable Markdown turns (`TextView.markdown`), expandable long turns, and 1-click session resume/transfer. |
-| **`plan-quotas`** | [`herdr-app/mods/plan-quotas/`](herdr-app/mods/plan-quotas) | Responsive rate-limit & quota dashboard for Claude Code (5h/7d OAuth utilization windows), Codex (`rate_limits`), Antigravity (24h/7d tokens), and Kimi Code. |
+| **`plan-quotas`** | [`herdr-app/mods/plan-quotas/`](herdr-app/mods/plan-quotas) | A card for every agent Herdr supports that you have installed, with limits and reset times where the agent shares them. |
 | **Local Coder (WSL / LM Studio)** | [`wsl/`](wsl) | Optional OpenCode wrapper (`local-coder`) that automatically swaps/loads a configured local LM Studio model before launching OpenCode. |
 
 Full architectural specification and agent build recipe: [`herdr-app/RECIPE.md`](herdr-app/RECIPE.md).
@@ -25,45 +25,22 @@ Full architectural specification and agent build recipe: [`herdr-app/RECIPE.md`]
 
 ## Addon Gallery
 
-Each folder installs on its own. Pictures are real screenshots showing sample data.
+Each folder installs on its own. Click a picture for its details and full screenshot.
 
-### [Session Reader for Memex](packages/session-reader)
-
-> Unofficial. Needs [Memex by nicosuave](https://github.com/nicosuave/memex), who made the search tool. Not affiliated with that project.
-
-A tab for finding, reading and reopening past coding-agent chats. Filters on the left, chats in the middle, the full conversation on the right.
-
-![Session Reader for Memex](packages/session-reader/preview.png)
-
-### [Plan Quotas](packages/plan-quotas)
-
-A tab with four cards showing coding-plan limits and local usage for Claude Code, Codex, Antigravity and Kimi.
-
-![Plan Quotas](packages/plan-quotas/preview.png)
-
-### [Agents Plus](packages/agents-plus)
-
-A sidebar list of coding agents, grouped by project, with the helper agents they are running shown underneath.
-
-![Agents Plus](packages/agents-plus/preview.png)
-
-### [Spaces Plus](packages/spaces-plus)
-
-A sidebar list of projects that uses each project's own website icon when it finds one.
-
-![Spaces Plus](packages/spaces-plus/preview.png)
-
-### [Pane Plus](packages/pane-plus)
-
-A bar above each pane showing its program, short folder path, Git branch and a button for jumping to the newest output.
-
-![Pane Plus](packages/pane-plus/preview.png)
-
-### [Tabs, Tools & Status](packages/toolbar)
-
-A tab bar with a Tools menu and a status bar that counts your agents. Includes Session Reader and Plan Quotas, which its buttons open.
-
-![Tabs, Tools & Status](packages/toolbar/preview.png)
+<table>
+<tr>
+<td width="50%" valign="top"><a href="packages/agents-plus"><img src="packages/agents-plus/preview.png" alt="Agents Plus"></a><br><strong><a href="packages/agents-plus">Agents Plus</a></strong><br>Every coding agent in one live list, grouped by project. See who is working, who is done and who needs you, plus the helper terminals each one started. Claude Code and Antigravity also show their built-in subagents. Works with any agent in Herdr.</td>
+<td width="50%" valign="top"><a href="packages/project-logos"><img src="packages/project-logos/preview.png" alt="Project Logos"></a><br><strong><a href="packages/project-logos">Project Logos</a></strong><br>Find your projects by their own logo. The sidebar picks up each project's website icon, and shows its branch, what is left to push or pull, and its worktrees.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="packages/pane-plus"><img src="packages/pane-plus/preview.png" alt="Pane Plus"></a><br><strong><a href="packages/pane-plus">Pane Plus</a></strong><br>A slim bar on every pane that shows which agent it is, its folder, its Git branch and whether it needs you. Scrolled up? One click on Live takes you back to the newest line.</td>
+<td width="50%" valign="top"><a href="packages/plan-quotas"><img src="packages/plan-quotas/preview.png" alt="Plan Quotas"></a><br><strong><a href="packages/plan-quotas">Plan Quotas</a></strong><br>Check your coding plan limits before you hit them. Every agent you use in Herdr gets a card with what is left and when it resets, wherever the agent shares it.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="packages/session-reader"><img src="packages/session-reader/preview.png" alt="Session Reader for Memex"></a><br><strong><a href="packages/session-reader">Session Reader for Memex</a></strong><br>Search, read and resume past chats from your coding agents, or continue one in a different agent. Filters on the left, chats in the middle, the full conversation on the right. <em>Unofficial. Needs <a href="https://github.com/nicosuave/memex">Memex by nicosuave</a>, not affiliated with it.</em></td>
+<td width="50%" valign="top"><a href="packages/toolbar"><img src="packages/toolbar/preview.png" alt="Tabs, Tools &amp; Status"></a><br><strong><a href="packages/toolbar">Tabs, Tools &amp; Status</a></strong><br>A tab bar with a Tools menu, and a status bar that counts your agents and shows how many need you. Includes Session Reader (unofficial, needs Memex by nicosuave) and Plan Quotas, which its buttons open.</td>
+</tr>
+</table>
 
 ## Install
 
@@ -104,4 +81,4 @@ Both **`memex`** and **`plan-quotas`** register Command Palette actions (`Ctrl+S
 
 ## License
 
-Licensed under the [Apache License 2.0](LICENSE). `spaces-plus`, `agents-plus`, `tabs-plus`, `pane-plus`, and `status-plus` include modified code derived from Herdr Desktop's Apache-2.0 shipped mods.
+Licensed under the [Apache License 2.0](LICENSE). `project-logos`, `agents-plus`, `tabs-plus`, `pane-plus`, and `status-plus` include modified code derived from Herdr Desktop's Apache-2.0 shipped mods.

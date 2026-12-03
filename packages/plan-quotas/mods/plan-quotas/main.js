@@ -70,7 +70,7 @@ export default class PlanQuotasView extends View {
               .child(
                 v_flex().gap(1)
                   .child(div().text_size(14.5).font_semibold().text_color(t.foreground).child("Plan Quotas & Token Usage"))
-                  .child(div().text_size(11).text_color(t.dim).child(`Claude Code · Codex · Antigravity · Kimi (${mach})`))
+                  .child(div().text_size(11).text_color(t.dim).child(`Your agents on ${mach}`))
               )
           )
           .child(

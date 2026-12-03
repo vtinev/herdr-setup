@@ -1,10 +1,10 @@
 # Agents Plus
 
-A sidebar list of coding agents, grouped by project, with the helper agents they are running shown underneath.
+Every coding agent in one live list, grouped by project. See who is working, who is done and who needs you, plus the helper terminals each one started. Claude Code and Antigravity also show their built-in subagents. Works with any agent in Herdr.
 
 ![Agents Plus](preview.png)
 
-*A real screenshot of the addon, showing sample data.*
+*Made from real screenshots showing sample data. [Full screenshot](screenshot.png).*
 
 ## What you see
 
@@ -28,7 +28,7 @@ A sidebar list of coding agents, grouped by project, with the helper agents they
 
 - Reads recent Claude Code and Antigravity session files to find helper names and tool activity. That text appears on screen.
 - Helper results are capped at 16. Other agents' in-process helpers are not scanned.
-- Project favicons appear only if `spaces-plus` is also running.
+- Project favicons appear only if `project-logos` is also running.
 - Replace the stock `agents` block; don't edit Herdr's shipped files. WSL setting: `agents-plus.wslDistro`.
 
 ## Done when

@@ -1,10 +1,10 @@
-# Spaces Plus
+# Project Logos
 
-A sidebar list of projects that uses each project's own website icon when it finds one.
+Find your projects by their own logo. The sidebar picks up each project's website icon, and shows its branch, what is left to push or pull, and its worktrees.
 
-![Spaces Plus](preview.png)
+![Project Logos](preview.png)
 
-*A real screenshot of the addon, showing sample data.*
+*Made from real screenshots showing sample data. [Full screenshot](screenshot.png).*
 
 ## What you see
 
@@ -20,7 +20,7 @@ A sidebar list of projects that uses each project's own website icon when it fin
 
 ## Built from
 
-- `mods/spaces-plus/main.js`, `favicon.js`, `mod.json`. In the layout: `{ "id": "spaces", "type": "block", "content": { "mod": "spaces-plus" } }`.
+- `mods/project-logos/main.js`, `favicon.js`, `mod.json`. In the layout: `{ "id": "spaces", "type": "block", "content": { "mod": "project-logos" } }`.
 - Uses shipped `workspace-chrome`, `menu`, `machine-add` and Herdr space, machine, pane and layout APIs. Writes shared `space.avatars`.
 - Runs `git` and `hc`; finds icons with `sh` and `base64`, or PowerShell on Windows.
 
@@ -32,6 +32,6 @@ A sidebar list of projects that uses each project's own website icon when it fin
 
 ## Done when
 
-1. `herdr-app check mods/spaces-plus` passes.
+1. `herdr-app check mods/project-logos` passes.
 2. A project with `public/favicon.svg` shows that icon.
 3. Selecting and reordering projects works.
