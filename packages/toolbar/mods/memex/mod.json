@@ -1,11 +1,11 @@
 {
   "place": "none",
-  "title": "Memex",
+  "title": "Session Reader for Memex",
   "palette": [
     {
-      "title": "Memex",
+      "title": "Session Reader for Memex",
       "command": "tab.new",
-      "args": { "name": "Memex", "mod": "memex" },
+      "args": { "name": "Session Reader", "mod": "memex" },
       "words": "search history sessions transcripts resume claude codex antigravity kimi"
     }
   ]

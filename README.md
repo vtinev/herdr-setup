@@ -14,8 +14,8 @@ Open-source **Amber Phosphor** layout, themes, and 8 native GPUI workspace mods 
 | **`spaces-plus`** | [`herdr-app/mods/spaces-plus/`](herdr-app/mods/spaces-plus) | Auto-discovers each repo's `favicon.{svg,png,webp,ico}` (locally or over WSL/SSH) as its Space icon on both expanded rows and the collapsed `44px` rail. |
 | **`tabs-plus` + `tools-menu`** | [`herdr-app/mods/tabs-plus/`](herdr-app/mods/tabs-plus), [`herdr-app/mods/tools-menu/`](herdr-app/mods/tools-menu) | Tab bar with an extensible **Tools** popover menu and configurable Windows `×` minimize-to-taskbar behavior. |
 | **`pane-plus`** | [`herdr-app/mods/pane-plus/`](herdr-app/mods/pane-plus) | Framed pane header that shortens WSL/remote POSIX home paths (`/home/<user>`, `/Users/<user>`) to `~`, shows a live git branch badge, and adds a 1-click `↓ Live` jump pill when scrolled up. |
-| **`status-plus`** | [`herdr-app/mods/status-plus/`](herdr-app/mods/status-plus) | Status bar with live `working`/`done`/`needs you` breakdowns, active subagent count, 1-click **Memex** & **Quotas** pills, and `Ctrl+Shift+M` / `Ctrl+Shift+U` hotkeys. |
-| **`memex`** | [`herdr-app/mods/memex/`](herdr-app/mods/memex) | Native GPUI browser for [`memex`](https://github.com/nicosuave/memex): cross-agent BM25 search (`/` to focus), formatted selectable Markdown turns (`TextView.markdown`), expandable long turns, and 1-click session resume/transfer. |
+| **`status-plus`** | [`herdr-app/mods/status-plus/`](herdr-app/mods/status-plus) | Status bar with live `working`/`done`/`needs you` breakdowns, active subagent count, 1-click **Sessions** & **Quotas** pills, and `Ctrl+Shift+M` / `Ctrl+Shift+U` hotkeys. |
+| **Session Reader for Memex** (`memex`) | [`herdr-app/mods/memex/`](herdr-app/mods/memex) | Unofficial native GPUI browser for nicosuave's [`memex`](https://github.com/nicosuave/memex): cross-agent BM25 search (`/` to focus), formatted selectable Markdown turns (`TextView.markdown`), expandable long turns, and 1-click session resume/transfer. |
 | **`plan-quotas`** | [`herdr-app/mods/plan-quotas/`](herdr-app/mods/plan-quotas) | Responsive rate-limit & quota dashboard for Claude Code (5h/7d OAuth utilization windows), Codex (`rate_limits`), Antigravity (24h/7d tokens), and Kimi Code. |
 | **Local Coder (WSL / LM Studio)** | [`wsl/`](wsl) | Optional OpenCode wrapper (`local-coder`) that automatically swaps/loads a configured local LM Studio model before launching OpenCode. |
 
@@ -27,11 +27,13 @@ Full architectural specification and agent build recipe: [`herdr-app/RECIPE.md`]
 
 Each folder installs on its own. Pictures are real screenshots showing sample data.
 
-### [Memex](packages/memex)
+### [Session Reader for Memex](packages/session-reader)
+
+> Unofficial. Needs [Memex by nicosuave](https://github.com/nicosuave/memex), who made the search tool. Not affiliated with that project.
 
 A tab for finding, reading and reopening past coding-agent chats. Filters on the left, chats in the middle, the full conversation on the right.
 
-![Memex](packages/memex/preview.png)
+![Session Reader for Memex](packages/session-reader/preview.png)
 
 ### [Plan Quotas](packages/plan-quotas)
 
@@ -59,7 +61,7 @@ A bar above each pane showing its program, short folder path, Git branch and a b
 
 ### [Tabs, Tools & Status](packages/toolbar)
 
-A tab bar with a Tools menu and a status bar that counts your agents. Includes Memex and Plan Quotas, which its buttons open.
+A tab bar with a Tools menu and a status bar that counts your agents. Includes Session Reader and Plan Quotas, which its buttons open.
 
 ![Tabs, Tools & Status](packages/toolbar/preview.png)
 
@@ -88,14 +90,14 @@ Useful flags:
 
 Copy the folders inside `packages/<addon>/mods/` into `~/.config/herdr-app/mods/`, then follow that addon's `RECIPE.md`. Don't overwrite a mod you already have. For themes, copy `herdr-app/themes/*.json` into `~/.config/herdr-app/themes/`. Herdr hot-reloads mods and themes live within a second.
 
-Both **`memex`** and **`plan-quotas`** register Command Palette actions (`Ctrl+Shift+P` → **Memex** / **Plan Quotas**) and global shortcuts (`Ctrl+Shift+M` and `Ctrl+Shift+U` via `status-plus`), focusing an existing tab in the current space instead of opening duplicates.
+Both **`memex`** and **`plan-quotas`** register Command Palette actions (`Ctrl+Shift+P` → **Session Reader for Memex** / **Plan Quotas**) and global shortcuts (`Ctrl+Shift+M` and `Ctrl+Shift+U` via `status-plus`), focusing an existing tab in the current space instead of opening duplicates.
 
 ---
 
 ## Optional Companion Requirements & Integrations
 
 - **Python 3** on the target machine is used by `plan-quotas` and `agents-plus` (subagent scanner).
-- **[`memex` CLI](https://github.com/nicosuave/memex)** is required for the **Memex** tab (`memex index` builds your initial search index).
+- **[`memex` CLI](https://github.com/nicosuave/memex)** is required for the **Session Reader** tab (`memex index` builds your initial search index).
 - **Companion community mods:** `tools-menu` automatically detects and surfaces [Skillshare](https://github.com/runkids/skillshare) when a `#skillshare-panel` node is present in your layout, and [Herdr Insights](https://herdr.dev/mods) when `"tools-menu.insights": true` is set in `shared.json`.
 - **Windows close button behavior:** `tabs-plus` minimizes to the taskbar on `×` on Windows by default; set `"tabs-plus.closeMinimizes": false` in `shared.json` to close the window instead.
 - **Local Coder (`wsl/local-coder`):** Copy `wsl/local-coder` to `~/.local/bin/local-coder`, merge `wsl/opencode.json` into your OpenCode config (`LM_STUDIO_BASE_URL`, `LM_STUDIO_API_KEY`), and optionally set `LOCAL_CODER_MODEL` / `LMS_BIN`.

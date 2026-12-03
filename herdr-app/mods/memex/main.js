@@ -1,4 +1,5 @@
-// Native Herdr Memex browser: fast mouse-driven search, project & agent filters,
+// Session Reader for Memex. Unofficial: Memex is by nicosuave (github.com/nicosuave/memex).
+// Native Herdr browser: fast mouse-driven search, project & agent filters,
 // formatted conversation reader, and 1-click session resume.
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, TextView } from "gpui-base";
@@ -508,7 +509,7 @@ export default class MemexView extends View {
       .child(
         h_flex().h(46).flex_none().px(14).gap(10).items_center().bg(t.chrome).border_b(1).border_color(t.border)
           .child(svg("mods/memex/memex.svg").size(16).text_color(t.accent))
-          .child(div().font_semibold().text_size(14).child("Memex"))
+          .child(div().font_semibold().text_size(14).child("Session Reader"))
           .child(
             div().id("mx-search-wrap").flex_1().max_w(460).h(30).px(10).flex().items_center().rounded(7).bg(t.background)
               .border_1().border_color(this.typing ? t.accent : t.border).cursor_text()

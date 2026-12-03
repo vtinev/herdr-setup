@@ -41,12 +41,12 @@ const PLUGINS = [
   },
   {
     id: "memex",
-    label: "Memex",
+    label: "Session Reader",
     subtitle: "Search & resume history",
     icon: "mods/memex/memex.svg",
     isAvailable: () => true,
     isActive: () => isModTabOpen("memex"),
-    run: () => openOrFocusModTab("memex", "Memex"),
+    run: () => openOrFocusModTab("memex", "Session Reader"),
   },
   {
     id: "plan-quotas",

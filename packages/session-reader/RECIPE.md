@@ -1,8 +1,10 @@
-# Memex
+# Session Reader for Memex
+
+> Unofficial. Needs [Memex by nicosuave](https://github.com/nicosuave/memex), who made the search tool. Not affiliated with that project.
 
 A tab for finding, reading and reopening past coding-agent chats. Filters on the left, chats in the middle, the full conversation on the right.
 
-![Memex](preview.png)
+![Session Reader for Memex](preview.png)
 
 *A real screenshot of the addon, showing sample data.*
 
@@ -37,5 +39,5 @@ A tab for finding, reading and reopening past coding-agent chats. Filters on the
 ## Done when
 
 1. `herdr-app check mods/memex` passes.
-2. The Command Palette lists Memex, and `/` focuses its search box.
+2. The Command Palette lists Session Reader for Memex, and `/` focuses its search box.
 3. Choosing a chat shows its messages and Resume opens a tab.

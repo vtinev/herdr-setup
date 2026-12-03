@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGES = {
-    "memex": ["memex"],
+    "session-reader": ["memex"],
     "plan-quotas": ["plan-quotas"],
     "agents-plus": ["agents-plus"],
     "spaces-plus": ["spaces-plus"],

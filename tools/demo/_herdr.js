@@ -6,7 +6,7 @@ const claude = A("claude", "Claude Code"), codex = A("codex", "Codex"), agy = A(
 const DIR = "/home/sam/projects/";
 const tab = (id, index, name, active, status) => ({ id, index, name, named: true, active, status, panes: 1, zoomed: false, settled: false, settled_at: null, changed_at: null, working_since: null });
 const SPACES = [
-  ["s1", "api-gateway", "feat/oauth", "working", [tab("t1", 1, "Refactor OAuth2 token store", true, "working"), tab("t2", 2, "Approve Redis migration?", false, "blocked"), tab("t5", 3, "Memex", false, null)]],
+  ["s1", "api-gateway", "feat/oauth", "working", [tab("t1", 1, "Refactor OAuth2 token store", true, "working"), tab("t2", 2, "Approve Redis migration?", false, "blocked"), tab("t5", 3, "Session Reader", false, null)]],
   ["s2", "web-dashboard", "staging", "done", [tab("t3", 1, "Audit color contrast", true, "done")]],
   ["s3", "mobile-app", "main", "idle", [tab("t4", 1, "Plan offline sync", true, "idle")]],
   ["s4", "docs-site", "main", null, []],
@@ -20,7 +20,7 @@ export const agents = () => AGENTS;
 export const terminals = () => [];
 export const focused = () => ({ space: "s1", tab: "t1", pane: "pt1", terminal: "at1", shown: null, agent: "at1", cwd: DIR + "api-gateway" });
 const PANES = AGENTS.map((a, i) => { const s = SPACES.find(x => x.id === a.space); return { pane: a.pane, terminal: a.address, tab: a.tab, title: a.title, name: null, cwd: s.folder, branch: s.branch, status: a.status, app: a.app, program: a.program, focused: i === 0, zoomed: false, movable: true, scroll: { total: 400, offset: 120, len: 40, from_bottom: i === 0 ? 240 : 0 } }; })
-  .concat([{ pane: "pm", terminal: null, mod: "memex", tab: "t5", title: "Memex", name: null, focused: false, zoomed: false }]);
+  .concat([{ pane: "pm", terminal: null, mod: "memex", tab: "t5", title: "Session Reader", name: null, focused: false, zoomed: false }]);
 export const panes = () => PANES;
 export const layout = () => ({ id: "root", children: [{ id: "sidebar", size: { px: props()?.rail ? 44 : 320 } }] });
 export const window = () => ({ ...(realWindow() ?? {}), platform: "windows", titlebar: "none", buttons: !props()?.plain, maximized: false, fullscreen: false, active: true, visible: true });

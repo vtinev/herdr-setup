@@ -1,6 +1,6 @@
 // Modified from Herdr's shipped `workspace-status` mod under the Apache License 2.0:
 // shows live working/done/blocked agent breakdowns, active subagent count,
-// 1-click Memex & Plan Quotas pills, and handles `status-plus.memex` / `status-plus.quotas` key commands.
+// 1-click Sessions & Plan Quotas pills, and handles `status-plus.memex` / `status-plus.quotas` key commands.
 
 import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
@@ -29,7 +29,7 @@ export default class StatusPlus extends View {
     cx.spawn(async (sCx) => {
       for (;;) {
         const cmd = await nextCommand();
-        if (cmd === "memex") openOrFocusModTab("memex", "Memex");
+        if (cmd === "memex") openOrFocusModTab("memex", "Session Reader");
         else if (cmd === "quotas") openOrFocusModTab("plan-quotas", "Plan Quotas");
         sCx.notify();
       }
@@ -89,7 +89,7 @@ export default class StatusPlus extends View {
       .child(div().flex_1())
       .child(
         h_flex().gap(4).items_center()
-          .child(quickPill("st-memex", "mods/memex/memex.svg", "Memex", memexOpen, memexKey, () => openOrFocusModTab("memex", "Memex")))
+          .child(quickPill("st-memex", "mods/memex/memex.svg", "Sessions", memexOpen, memexKey, () => openOrFocusModTab("memex", "Session Reader")))
           .child(quickPill("st-quotas", "mods/plan-quotas/quotas.svg", "Quotas", quotasOpen, quotasKey, () => openOrFocusModTab("plan-quotas", "Plan Quotas")))
       )
       .child(
