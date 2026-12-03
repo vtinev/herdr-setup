@@ -80,7 +80,7 @@ function icon(p, size, color) {
 export default class AgentsPlus extends View {
   init(_props, cx) {
     if (props()?.sortMenu) return;
-    this.folded = new Set();
+    try { this.folded = new Set(JSON.parse(localStorage.getItem("folded") ?? "[]")); } catch { this.folded = new Set(); }
     this.inProcessSubs = [];
     this.scanningSubs = false;
     try { this.changed = JSON.parse(localStorage.getItem("changed") ?? "{}"); } catch { this.changed = {}; }
@@ -113,9 +113,17 @@ export default class AgentsPlus extends View {
     });
   }
 
+  toggleFold(id, cx) {
+    if (!this.folded.delete(id)) this.folded.add(id);
+    localStorage.setItem("folded", JSON.stringify([...this.folded].slice(-200)));
+    cx.notify();
+  }
+
+  // Only for agents without Herdr's own `since` (older Herdr, or an older core on another machine).
   track(list, now) {
     let dirty = false;
     for (const a of list) {
+      if (a.since != null) continue;
       const s = a.status === "done" ? "idle" : a.status;
       if (this.changed[a.address]?.s === s) continue;
       this.changed[a.address] = { s, at: now };
@@ -145,7 +153,7 @@ export default class AgentsPlus extends View {
     else localStorage.removeItem("pins");
   }
 
-  since(a) { return this.changed[a.address]?.at ?? 0; }
+  since(a) { return a.since ?? this.changed[a.address]?.at ?? 0; }
   rank(a) { return RANK[a.status] ?? 0; }
 
   sortMenu(t) {
@@ -314,14 +322,15 @@ export default class AgentsPlus extends View {
     }));
     const label = (a) => labels.get(a.address);
 
-    const fold = (a, totalCount, anySubWorking) => {
-      const open = !this.folded.has(a.address);
+    const shut = (a, subs) => this.folded.has(a.address) && !subs.some(s => kidStatus(s.t, this.listed) === "blocked");
+    const fold = (a, subs, totalCount, anySubWorking) => {
+      const open = !shut(a, subs);
       return div()
         .id(`fold-${a.address}`).h(16).px(4).gap(3).flex().items_center().rounded(4).text_size(10)
         .bg(anySubWorking ? fade(t.accent, "22") : t.raised)
         .text_color(anySubWorking ? t.accent : t.muted)
         .cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground))
-        .on_click((_e, cx) => { cx.stop_propagation(); open ? this.folded.add(a.address) : this.folded.delete(a.address); cx.notify(); })
+        .on_click((_e, cx) => { cx.stop_propagation(); this.toggleFold(a.address, cx); })
         .child(svg(`mods/workspace-chrome/chevron-${open ? "down" : "right"}.svg`).size(9).flex_none())
         .child(`${totalCount} sub${totalCount === 1 ? "" : "s"}`);
     };
@@ -376,7 +385,7 @@ export default class AgentsPlus extends View {
         .id(`ag-${a.address}`)
         .px(7)
         .py(5)
-        .mb(totalSubs && !this.folded.has(a.address) ? 2 : 3)
+        .mb(totalSubs && !shut(a, subs) ? 2 : 3)
         .flex_none()
         .rounded(8)
         .border_1()
@@ -403,8 +412,7 @@ export default class AgentsPlus extends View {
             .justify_center()
             .when(totalSubs > 0, el => el.on_click((_e, cx) => {
               cx.stop_propagation();
-              this.folded.has(a.address) ? this.folded.delete(a.address) : this.folded.add(a.address);
-              cx.notify();
+              this.toggleFold(a.address, cx);
             }))
             .when(Boolean(pic), el => el.child(pic))
         )
@@ -418,7 +426,7 @@ export default class AgentsPlus extends View {
             .child(
               h_flex().min_w(0).gap(4).items_center()
                 .child(div().flex_1().min_w(0).truncate().text_size(10.8).text_color(t.dim).child(subLine))
-                .when(totalSubs > 0, el => el.child(fold(a, totalSubs, anySubWorking)))
+                .when(totalSubs > 0, el => el.child(fold(a, subs, totalSubs, anySubWorking)))
             )
         )
         .child(
@@ -432,7 +440,7 @@ export default class AgentsPlus extends View {
       const subs = collapsed ? [] : this.tree(all, a.address);
       const procSubs = collapsed ? [] : (inProcByAgent.get(a.address) ?? []);
       const r = row(a, i, subs, procSubs);
-      if (this.folded.has(a.address)) return [r];
+      if (shut(a, subs)) return [r];
       return [
         r,
         ...subs.map((s) => this.subRow(t, s, shown, byPriority)),
@@ -474,7 +482,7 @@ export default class AgentsPlus extends View {
       return h_flex()
         .id(g.id).px(4).pt(8).pb(3).flex_none().gap(6).items_center().text_size(10.8).font_semibold().cursor_pointer()
         .hover((s) => s.text_color(t.foreground))
-        .on_click((_e, cx) => { open ? this.folded.add(g.id) : this.folded.delete(g.id); cx.notify(); })
+        .on_click((_e, cx) => { this.toggleFold(g.id, cx); })
         .when(!byPriority, el => el.child(
           h_flex().size(18).flex_none().rounded(5).overflow_hidden().items_center().justify_center()
             .bg(avatar?.path ? t.raised : spaceColorOf(g.space))

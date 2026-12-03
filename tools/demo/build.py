@@ -27,7 +27,7 @@ for src in (repo / "herdr-app/mods").iterdir():
         js.write_text(re.sub(r'from "herdr"', 'from "./_herdr.js"', js.read_text()))
 (demo / "mods/spaces-plus/favicon.js").write_text('export { favicon as resolveProjectFavicon } from "./_herdr.js";\n')
 p = demo / "mods/agents-plus/main.js"; s = p.read_text()
-old = "return this.changed[a.address]?.at ?? 0;"; assert old in s
+old = "return a.since ?? this.changed[a.address]?.at ?? 0;"; assert old in s
 p.write_text(s.replace(old, "return Date.now() - a.mins * 60000;"))
 block = lambda i, mod, size=None, **props: {"id": i, "type": "block", "content": {"mod": mod, **({"props": props} if props else {})}, **({"size": size} if size else {})}
 px = lambda n: {"px": n}

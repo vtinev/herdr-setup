@@ -1,6 +1,6 @@
 // Modified from Herdr's shipped `pane` mod under the Apache License 2.0:
 // shortens WSL/remote POSIX home paths (`/home/<user>`, `/Users/<user>`) to `~`,
-// shows a live git branch badge on each pane, and adds a 1-click `↓ Bottom` pill when scrolled up.
+// takes on a full-screen program's color, shows a live git branch badge on each pane, and adds a 1-click `↓ Bottom` pill when scrolled up.
 
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
@@ -42,6 +42,26 @@ function folder(cwd) {
   return cwd;
 }
 
+function programInk(theme, background) {
+  const rgb = [1, 3, 5].map(i => parseInt(background.slice(i, i + 2), 16));
+  const linear = channel => {
+    const srgb = channel / 255;
+    return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+  };
+  const light = 0.2126 * linear(rgb[0]) + 0.7152 * linear(rgb[1]) + 0.0722 * linear(rgb[2]);
+  const black = (light + 0.05) / 0.05;
+  const white = 1.05 / (light + 0.05);
+  const ink = black >= white ? 0 : 255;
+  const mix = weight => "#" + rgb.map(channel =>
+    Math.round(channel + (ink - channel) * weight).toString(16).padStart(2, "0")
+  ).join("");
+  const foreground = mix(1);
+  return {
+    ...theme, raised: mix(0.12), border: mix(0.2), foreground, muted: foreground, dim: mix(0.78), hover: mix(0.12),
+    accent: foreground, working: foreground, blocked: foreground, done: foreground,
+  };
+}
+
 export default class PanePlus extends View {
   init() { this.hovered = false; }
 
@@ -65,9 +85,11 @@ export default class PanePlus extends View {
   }
 
   render() {
-    const t = theme();
     const p = this.me();
     if (!p) return div();
+    // Set while a full-screen program fills the pane; Herdr paints it behind this header.
+    const background = p.program_background;
+    const t = background ? programInk(theme(), background) : theme();
     const name = p.name || ((p.program?.agent || p.program?.shell) && p.program.name) || p.title || p.program?.name || "shell";
     const pic = icon(p.program, 14, p.focused ? t.accent : t.dim);
     const st = p.status;
@@ -81,7 +103,7 @@ export default class PanePlus extends View {
       .px(10)
       .gap(7)
       .items_center()
-      .bg(p.focused ? t.surface : t.background)
+      .when(!background, el => el.bg(p.focused ? t.surface : t.background))
       .when(bottom, el => el.border_t(1))
       .when(!bottom, el => el.border_b(1))
       .border_color(t.border)

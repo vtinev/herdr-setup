@@ -1,6 +1,6 @@
 // Discovers a project's favicon (SVG/PNG/WebP/ICO) locally or on a remote/WSL
 // machine and caches it under data/space-favicons/ so GPUI image() can draw it.
-import { exec, appHome, window } from "herdr";
+import { exec, appHome, window, settings } from "herdr";
 
 const CANDIDATES = [
   "favicon.svg", "favicon.png", "favicon.webp",
@@ -29,16 +29,19 @@ function hashKey(text) {
   return (h >>> 0).toString(36);
 }
 
+// In Herdr's WSL mode programs run inside the distro, but this folder is on Windows.
+const TO_CACHE = 'case "$1" in [A-Za-z]:*) dir=$(wslpath -u "$1") || exit 1;; *) dir=$1;; esac; mkdir -p "$dir" || exit 1; ';
+
 const cacheDir = () => `${appHome().split("\\").join("/")}/data/space-favicons`;
 
 async function writeLocalBytes(dest, b64) {
   const dir = cacheDir();
-  if (window()?.platform === "windows") {
+  if (window()?.platform === "windows" && !settings().wsl) {
     const ps = `[IO.Directory]::CreateDirectory('${dir.replace(/'/g, "''")}') | Out-Null; [IO.File]::WriteAllBytes('${dest.replace(/'/g, "''")}', [Convert]::FromBase64String('${b64}'))`;
     const r = await exec("powershell", ["-NoProfile", "-Command", ps]);
     return r.code === 0;
   }
-  const r = await exec("sh", ["-c", 'mkdir -p "$1" && printf "%s" "$3" | base64 -d > "$2"', "fav", dir, dest, b64]);
+  const r = await exec("sh", ["-c", TO_CACHE + 'printf "%s" "$3" | base64 -d > "$dir/$2"', "fav", dir, dest.slice(dir.length + 1), b64]);
   return r.code === 0;
 }
 
@@ -47,7 +50,7 @@ export async function resolveProjectFavicon(folder, on) {
   const k = hashKey(`${on ?? "local"}:${folder}`);
   const dir = cacheDir();
 
-  if (!on && window()?.platform === "windows") {
+  if (!on && window()?.platform === "windows" && !settings().wsl) {
     const list = CANDIDATES.map(c => `'${c}'`).join(",");
     const ps = `$root='${folder.replace(/'/g, "''")}'; $dir='${dir.replace(/'/g, "''")}'; [IO.Directory]::CreateDirectory($dir)|Out-Null; foreach($c in @(${list})){ $p=Join-Path $root $c; if(Test-Path -LiteralPath $p -PathType Leaf){ $ext=[IO.Path]::GetExtension($p).TrimStart('.').ToLower(); $out=Join-Path $dir ('${k}.'+$ext); [IO.File]::WriteAllBytes($out,[IO.File]::ReadAllBytes($p)); Write-Output $ext; break } }`;
     const r = await exec("powershell", ["-NoProfile", "-Command", ps]).catch(() => null);
@@ -55,9 +58,16 @@ export async function resolveProjectFavicon(folder, on) {
     return ext ? `data/space-favicons/${k}.${ext}` : null;
   }
 
+  const search = CANDIDATES.join(" ");
+  if (!on && settings().wsl) {
+    const copy = `${TO_CACHE}for c in ${search}; do if [ -f "$2/$c" ]; then ext=$(printf "%s" "\${c##*.}" | tr A-Z a-z); cp "$2/$c" "$dir/$3.$ext" && printf "%s" "$ext"; exit; fi; done`;
+    const r = await exec("sh", ["-c", copy, "fav", dir, folder, k]).catch(() => null);
+    const ext = r?.code === 0 ? r.stdout.trim() : "";
+    return ext ? `data/space-favicons/${k}.${ext}` : null;
+  }
+
   // POSIX / WSL / remote machine: locate first existing candidate under 512KB and base64 it.
-  const list = CANDIDATES.join(" ");
-  const sh = `for c in ${list}; do if [ -f "$1/$c" ]; then sz=$(wc -c < "$1/$c" 2>/dev/null || echo 999999); if [ "$sz" -gt 0 ] && [ "$sz" -le 524288 ]; then ext=\${c##*.}; printf "%s\\n" "$ext"; base64 < "$1/$c" | tr -d '\\r\\n'; exit 0; fi; fi; done`;
+  const sh = `for c in ${search}; do if [ -f "$1/$c" ]; then sz=$(wc -c < "$1/$c" 2>/dev/null || echo 999999); if [ "$sz" -gt 0 ] && [ "$sz" -le 524288 ]; then ext=\${c##*.}; printf "%s\\n" "$ext"; base64 < "$1/$c" | tr -d '\\r\\n'; exit 0; fi; fi; done`;
   const r = await exec("sh", ["-c", sh, "fav", folder], { on }).catch(() => null);
   if (!r || r.code !== 0 || !r.stdout.trim()) return null;
   const nl = r.stdout.indexOf("\n");

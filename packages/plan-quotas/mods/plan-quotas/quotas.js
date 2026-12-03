@@ -1,7 +1,7 @@
 // Live Plan Quotas & Token Usage collector and card renderer for Herdr.
 import { div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { spaces, machines, exec, window, shared } from "herdr";
+import { spaces, machines, exec, window, settings, shared } from "herdr";
 
 // Some themes already have see-through colors (#rrggbbaa); leave those as they are.
 const fade = (color, alpha) => (/^#[0-9a-f]{6}$/i.test(color) ? color + alpha : color);
@@ -217,7 +217,7 @@ export function targetQuotaMachine() {
 async function runCollector(on) {
   const tryExec = (cmd, args, opts) => exec(cmd, args, opts).catch(() => null);
   if (on) return tryExec("python3", ["-c", COLLECTOR_PY], { on });
-  if (window()?.platform === "windows") {
+  if (window()?.platform === "windows" && !settings().wsl) {
     const distro = shared("plan-quotas.wslDistro");
     const wslArgs = distro ? ["-d", distro, "--", "python3", "-c", COLLECTOR_PY] : ["--", "python3", "-c", COLLECTOR_PY];
     const wslRes = await tryExec("wsl.exe", wslArgs);

@@ -9,6 +9,53 @@ import { spaces, panes, agents, theme, run, window, keys, shared, nextCommand, c
 // Some themes already have see-through colors (#rrggbbaa); leave those as they are.
 const fade = (color, alpha) => (/^#[0-9a-f]{6}$/i.test(color) ? color + alpha : color);
 
+function formatShortcut(keys, mac) {
+  const labels = mac
+    ? { control: "⌃", alt: "⌥", shift: "⇧", platform: "⌘", function: "Fn" }
+    : { control: "Ctrl", alt: "Alt", shift: "⇧", platform: "Super", function: "Fn" };
+  const modifier = new Map([
+    ["ctrl", "control"], ["alt", "alt"], ["shift", "shift"], ["fn", "function"],
+    ["cmd", "platform"], ["super", "platform"], ["win", "platform"],
+    ["secondary", mac ? "platform" : "control"],
+  ]);
+  const keyLabels = new Map([...Object.entries(labels), ["escape", "Esc"], ["pageup", "Page Up"], ["pagedown", "Page Down"]]);
+  const lowerAscii = text => text.replace(/[A-Z]/g, letter => letter.toLowerCase());
+
+  return (keys ?? "").split(/\p{White_Space}+/u).filter(Boolean).map(stroke => {
+    const parts = stroke.split("-");
+    const held = new Set();
+    let key;
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i];
+      const lower = lowerAscii(part);
+      const mod = modifier.get(lower);
+      if (mod) {
+        held.add(mod);
+      } else if (i === parts.length - 1) {
+        if (/^[A-Z]$/.test(part)) held.add("shift");
+        key = lower;
+      } else if (parts[i + 1] === "" && stroke.endsWith("-")) {
+        key = "-";
+        break;
+      } else if (parts[i + 1].length > 1 && parts[i + 1].startsWith(">")) {
+        key = part;
+        i++;
+      } else {
+        return stroke;
+      }
+    }
+    // A modifier-only stroke presses the first held key in GPUI's priority order.
+    if (key === undefined) {
+      key = ["shift", "control", "alt", "platform", "function"].find(mod => held.has(mod));
+      if (key === undefined) return stroke;
+      held.delete(key);
+    }
+    const first = [...key][0] ?? "";
+    const label = keyLabels.get(key) ?? first.toUpperCase() + key.slice(first.length);
+    return [...Object.keys(labels).filter(mod => held.has(mod)).map(mod => labels[mod]), label].join(mac ? "" : " ");
+  }).join(", ");
+}
+
 function openOrFocusModTab(modName, title) {
   const activeSpace = spaces().find(s => s.active);
   const tabIds = new Set((activeSpace?.tabs ?? []).map(t => t.id));
@@ -36,13 +83,9 @@ export default class StatusPlus extends View {
     });
   }
 
-  formatShortcut(actionName) {
-    const mac = window()?.platform === "macos";
-    const mod = { cmd: mac ? "⌘" : "Ctrl+", ctrl: mac ? "⌃" : "Ctrl+", shift: mac ? "⇧" : "Shift+", alt: mac ? "⌥" : "Alt+", option: mac ? "⌥" : "Alt+" };
-    const b = keys().find((k) => k.section === "global" && k.action === actionName);
-    if (!b) return null;
-    const parts = b.keys.endsWith("--") ? [...b.keys.slice(0, -2).split("-"), "-"] : b.keys.split("-");
-    return parts.map((p) => mod[p.toLowerCase()] ?? p.toUpperCase()).join("");
+  shortcut(action) {
+    const b = keys().find((k) => k.section === "global" && k.action === action);
+    return formatShortcut(b?.keys, window()?.platform === "macos");
   }
 
   render() {
@@ -57,9 +100,9 @@ export default class StatusPlus extends View {
     const label = (iconName, text) => h_flex().gap(6).items_center().child(svg(`mods/workspace-chrome/${iconName}.svg`).size(12.5)).child(text);
     const memexOpen = isModTabOpen("memex");
     const quotasOpen = isModTabOpen("plan-quotas");
-    const paletteKey = this.formatShortcut("app.palette");
-    const memexKey = this.formatShortcut("status-plus.memex");
-    const quotasKey = this.formatShortcut("status-plus.quotas");
+    const paletteKey = this.shortcut("app.palette");
+    const memexKey = this.shortcut("status-plus.memex");
+    const quotasKey = this.shortcut("status-plus.quotas");
 
     const quickPill = (id, iconPath, text, active, keyHint, onClick) =>
       h_flex().id(id).h(20).px(7).gap(5).items_center().rounded(5).cursor_pointer()

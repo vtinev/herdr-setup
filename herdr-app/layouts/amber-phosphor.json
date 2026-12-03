@@ -2,6 +2,90 @@
   "id": "root",
   "theme": "amber-phosphor",
   "preview": "layouts/amber-phosphor.svg",
+  "options": {
+    "pane_gaps": {
+      "kind": "choice",
+      "label": "Pane gaps",
+      "description": "Space between split panes.",
+      "default": "8",
+      "choices": [
+        {
+          "value": "0",
+          "label": "Off"
+        },
+        {
+          "value": "4",
+          "label": "4"
+        },
+        {
+          "value": "8",
+          "label": "8"
+        },
+        {
+          "value": "12",
+          "label": "12"
+        }
+      ],
+      "set": {
+        "0": {
+          "main": {
+            "content": {
+              "pane": {
+                "gap": 0
+              }
+            }
+          }
+        },
+        "4": {
+          "main": {
+            "content": {
+              "pane": {
+                "gap": 4
+              }
+            }
+          }
+        },
+        "12": {
+          "main": {
+            "content": {
+              "pane": {
+                "gap": 12
+              }
+            }
+          }
+        }
+      }
+    },
+    "round_panes": {
+      "kind": "switch",
+      "label": "Round pane corners",
+      "default": true,
+      "set": {
+        "off": {
+          "main": {
+            "content": {
+              "pane": {
+                "corners": null
+              }
+            }
+          }
+        }
+      }
+    },
+    "status_bar": {
+      "kind": "switch",
+      "label": "Status bar",
+      "description": "The bar with agent counts and the Sessions and Quotas buttons.",
+      "default": true,
+      "set": {
+        "off": {
+          "status": {
+            "hidden": true
+          }
+        }
+      }
+    }
+  },
   "type": "row",
   "children": [
     {
@@ -100,7 +184,8 @@
                     },
                     "reveal": "always",
                     "height": 30,
-                    "position": "top"
+                    "position": "top",
+                    "program_background": true
                   },
                   "background": "background",
                   "border": {
@@ -111,11 +196,20 @@
                     "width": 1,
                     "color": "accent"
                   },
-                  "radius": 10,
                   "gap": 8,
-                  "lone": true
+                  "lone": true,
+                  "corners": {
+                    "radii": [
+                      10,
+                      10,
+                      10,
+                      10
+                    ],
+                    "outside": "canvas"
+                  }
                 }
-              }
+              },
+              "background": "canvas"
             },
             {
               "id": "panel",

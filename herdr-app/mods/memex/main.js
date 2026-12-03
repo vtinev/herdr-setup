@@ -3,7 +3,7 @@
 // formatted conversation reader, and 1-click session resume.
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, TextView } from "gpui-base";
-import { spaces, machines, exec, run, theme, window, shared, checking } from "herdr";
+import { spaces, machines, exec, run, theme, window, settings, shared, checking } from "herdr";
 
 // Some themes already have see-through colors (#rrggbbaa); leave those as they are.
 const fade = (color, alpha) => (/^#[0-9a-f]{6}$/i.test(color) ? color + alpha : color);
@@ -45,7 +45,7 @@ async function runMemex(args, on) {
   const full = ["--non-interactive", "--no-update-check", ...args];
   const posixSh = ["sh", "-c", 'export PATH="$HOME/.local/bin:$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"; exec "$0" "$@"', bin, ...full];
   if (on) return exec(posixSh[0], posixSh.slice(1), { on });
-  if (window()?.platform === "windows") {
+  if (window()?.platform === "windows" && !settings().wsl) {
     const direct = await exec(bin, full).catch(() => null);
     if (direct?.code === 0) return direct;
     const wsl = wslPrefix();
@@ -236,7 +236,7 @@ export default class MemexView extends View {
   openTui() {
     const bin = memexBin();
     const space = spaces().find(s => s.active);
-    const useWsl = !space?.machine && window()?.platform === "windows";
+    const useWsl = !space?.machine && window()?.platform === "windows" && !settings().wsl;
     const shCmd = ["sh", "-lc", `export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"; exec '${bin.replace(/'/g, "'\\''")}'`];
     const argv = useWsl ? [...wslPrefix(), ...shCmd] : shCmd;
     run("tab.new", { name: "Memex TUI", argv });
@@ -246,7 +246,7 @@ export default class MemexView extends View {
     const cmd = this.selected?.resume_cmd;
     if (!cmd) return;
     const space = spaces().find(s => s.active);
-    const useWsl = !space?.machine && window()?.platform === "windows";
+    const useWsl = !space?.machine && window()?.platform === "windows" && !settings().wsl;
     const argv = useWsl ? [...wslPrefix(), "sh", "-lc", cmd] : ["sh", "-lc", cmd];
     run("tab.new", { name: this.selected.project || "Resumed", argv });
   }
@@ -277,7 +277,7 @@ export default class MemexView extends View {
       script = `${pathInit}; '${bin}' session --non-interactive --no-update-check --limit 50 --max-chars 24000 --format text -- '${sid}' > '${ctxFile}'; printf 'Saved session context to %s\\n' '${ctxFile}'; exec kimi`;
     }
     const space = spaces().find(s => s.active);
-    const useWsl = !space?.machine && window()?.platform === "windows";
+    const useWsl = !space?.machine && window()?.platform === "windows" && !settings().wsl;
     const argv = useWsl ? [...wslPrefix(), "sh", "-lc", script] : ["sh", "-lc", script];
     run("tab.new", { name: `${sel.project || "Session"} · ${target}`, argv });
   }

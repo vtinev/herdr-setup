@@ -14,12 +14,13 @@ A bar above each pane showing its program, short folder path, Git branch and a b
 ## How it behaves
 
 - Working spins, blocked says **Needs you**, done has a dot, idle has no mark.
+- The bar matches the color of a full-screen program such as Vim, if the layout allows it.
 - Click the bar to focus its pane. **Live** scrolls to the bottom.
 - `/home/<user>` and `/Users/<user>` become `~`.
 
 ## Built from
 
-- `mods/pane-plus/main.js`, `mod.json` and five SVG icons. Set the pane's `header` to `{ "content": { "mod": "pane-plus" }, "reveal": "always", "height": 30, "position": "top" }`.
+- `mods/pane-plus/main.js`, `mod.json` and five SVG icons. Set the pane's `header` to `{ "content": { "mod": "pane-plus" }, "reveal": "always", "height": 30, "position": "top" }`. Add `"program_background": true` (Herdr 0.1.19+) for matching colors; the pane frame must be square or use `corners` instead of `radius`.
 - Herdr passes the pane ID in `props`. Uses `panes`, `props`, `run`, `theme`, `home`, `layout` and shipped `workspace-chrome` art.
 
 ## Watch out
