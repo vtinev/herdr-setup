@@ -10,6 +10,8 @@ const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? "playwright-core");
 const uri = (f, type) => `data:${type};base64,${readFileSync(f).toString("base64")}`;
 const shot = Object.fromEntries(["full", "memex", "plan-quotas", "agent-family", "project-logos", "pane-plus", "open-outside", "toolbar"].map(n => [n, uri(join(shots, `${n}.png`), "image/png")]));
+// Real windows showing made-up files.
+for (const n of ["code", "photo"]) shot[n] = uri(join(repo, "tools/demo/windows", `${n}.png`), "image/png");
 const logo = n => existsSync(join(icons, `${n}.svg`)) ? uri(join(icons, `${n}.svg`), "image/svg+xml") : null;
 const AGENTS = ["claude", "codex", "antigravity", "kimi"];
 
@@ -23,8 +25,11 @@ const COVERS = {
     cards: [["project-logos", [1086, 120, 862, 560], 880, 450, 640], ["project-logos", [56, 56, 826, 400], 700, 140, 760], ["project-logos", [936, 60, 97, 388], 1420, 420, 130]] },
   "packages/pane-plus": { kind: "Herdr mod", title: ["Pane", "Plus"], line: "Know the agent, folder, branch and status of every pane.", foot: "Works with any agent in Herdr",
     cards: [["pane-plus", [56, 56, 930, 690], 700, 90, 640], ["pane-plus", [1013, 56, 931, 520], 960, 350, 590], ["pane-plus", [1013, 638, 931, 384], 720, 640, 600]] },
-  "packages/open-outside": { kind: "Herdr mod", title: ["Open", "Outside"], line: "Click a path. See the real file in your own apps.", foot: "VS Code, Zed and your normal apps",
-    cards: [["open-outside", [56, 56, 894, 760], 690, 90, 640], ["open-outside", [1006, 502, 938, 440], 720, 640, 600], ["open-outside", [1006, 56, 938, 389], 1100, 420, 470]] },
+  "packages/open-outside": { kind: "Herdr mod", title: ["Open", "Outside"], line: "Ctrl-click a file path. It opens in your own apps.", foot: "Images, code and whole projects",
+    cards: [["open-outside", [56, 56, 894, 394], 690, 60, 850], ["photo", [12, 0, 1276, 998], 1126, 560, 414, 1300], ["code", [545, 394, 691, 540], 690, 560, 414, 1500]],
+    // Arrows from each path to the window it opens.
+    arrows: ["M1236 229H1440V540", "M896 418V540"], pills: [["Ctrl + click", 896, 478], ["Ctrl + click", 1440, 478]],
+    labels: [["VS Code, line 23", 690, 900], ["Photos, full quality", 1126, 900]] },
   "packages/plan-quotas": { kind: "Herdr mod", title: ["Plan", "Quotas"], line: "Check your coding plan limits before you hit them.", foot: "A card for every agent in Herdr",
     cards: [["plan-quotas", [38, 151, 951, 491], 690, 70, 650], ["plan-quotas", [1011, 665, 951, 372], 930, 375, 620], ["plan-quotas", [38, 665, 951, 372], 720, 660, 620]] },
   "packages/session-reader": { kind: "Herdr mod · unofficial", title: ["Session", "Reader"], line: "Search, read and resume your past agent chats.", note: "Needs Memex by nicosuave",
@@ -33,10 +38,10 @@ const COVERS = {
     cards: [["toolbar", [14, 0, 1056, 96], 690, 130, 850], ["toolbar", [1250, 0, 520, 96], 960, 262, 560], ["toolbar", [1410, 126, 562, 335], 960, 385, 560], ["toolbar", [0, 1188, 1190, 62], 690, 770, 850], ["toolbar", [1330, 1188, 650, 62], 960, 845, 560]] },
 };
 
-const card = ([src, [x, y, w, h], left, top, width], z) => {
+const card = ([src, [x, y, w, h], left, top, width, natural = 2000], z) => {
   const k = width / w;
   return `<div class="card" style="left:${left}px;top:${top}px;width:${width}px;height:${h * k}px;z-index:${z + 2}">
-    <img src="${shot[src]}" style="width:${2000 * k}px;left:${-x * k}px;top:${-y * k}px"></div>`;
+    <img src="${shot[src]}" style="width:${natural * k}px;left:${-x * k}px;top:${-y * k}px"></div>`;
 };
 const html = c => `<!doctype html><style>
 *{margin:0;box-sizing:border-box}
@@ -55,11 +60,17 @@ p{margin-top:34px;font-size:32px;line-height:1.42;color:#e8dfd0;max-width:540px;
 .logos span{width:60px;height:60px;border-radius:15px;background:#27231e;border:1px solid #453d33;display:grid;place-items:center}
 .logos img{width:34px;height:34px;object-fit:contain}
 .card{position:absolute;overflow:hidden;border-radius:16px;background:#181613;box-shadow:0 0 0 1.5px #5a4a33,0 10px 22px #0009,0 30px 70px #000a}
+.arrows{position:absolute;inset:0;z-index:15;overflow:visible}.arrows path{fill:none;stroke:#f0b254;stroke-width:4}.arrows marker path{fill:#f0b254;stroke:none}
+.label{position:absolute;z-index:16;font-size:27px;color:#f3d9ac;white-space:nowrap}
+.pill{position:absolute;z-index:17;transform:translate(-50%,-50%);padding:7px 18px;border-radius:12px;background:#f0b254;color:#1a1206;font-size:24px;font-weight:700;white-space:nowrap}
 .card img{position:absolute;max-width:none}
 </style><div class="glow"></div><div class="beam"></div><div class="edge"></div><div class="lines"></div><div class="vig"></div>
 <div class="text"><div class="kind">${c.kind}</div><h1>${c.title.map(t => t.replace("&", "&amp;")).join("<br>")}</h1><p>${c.line}</p>${c.note ? `<div class="note">${c.note}</div>` : ""}
 <div class="foot"><div>${c.foot ?? ""}</div><section class="logos">${(c.logos ?? []).map(logo).filter(Boolean).map(l => `<span><img src="${l}"></span>`).join("")}</section></div></div>
-${c.cards.map(card).join("")}`;
+${c.cards.map(card).join("")}
+${c.arrows ? `<svg class="arrows" width="1600" height="1000"><marker id="m" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 10 5 0 10z"/></marker>${c.arrows.map(d => `<path d="${d}" marker-end="url(#m)"/>`).join("")}</svg>` : ""}
+${(c.pills ?? []).map(([t, x, y]) => `<div class="pill" style="left:${x}px;top:${y}px">${t}</div>`).join("")}
+${(c.labels ?? []).map(([t, x, y]) => `<div class="label" style="left:${x}px;top:${y}px">${t}</div>`).join("")}`;
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1.4 });

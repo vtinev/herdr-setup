@@ -4,7 +4,7 @@ Ctrl-click (Cmd-click on macOS) any file path your agent prints and it opens whe
 
 ![Open Outside](preview.png)
 
-*Made from real screenshots showing sample data. [Full screenshot](screenshot.png).*
+*Made from real Herdr, VS Code and Photos windows showing made-up files. [Full screenshot](screenshot.png).*
 
 ## What you see
 
