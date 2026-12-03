@@ -6,6 +6,9 @@ import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { spaces, panes, agents, theme, run, window, keys, shared, nextCommand, checking } from "herdr";
 
+// Some themes already have see-through colors (#rrggbbaa); leave those as they are.
+const fade = (color, alpha) => (/^#[0-9a-f]{6}$/i.test(color) ? color + alpha : color);
+
 function openOrFocusModTab(modName, title) {
   const activeSpace = spaces().find(s => s.active);
   const tabIds = new Set((activeSpace?.tabs ?? []).map(t => t.id));
@@ -79,7 +82,7 @@ export default class StatusPlus extends View {
               .child(`${list.length} ${list.length === 1 ? "agent" : "agents"}`)
           )
           .when(working > 0, el => el.child(div().text_color(t.working).child(`· ${working} working`)))
-          .when(activeSubs > 0, el => el.child(div().px(5).py(0.5).rounded(4).bg(t.accent + "22").text_size(10.5).text_color(t.accent).child(`${activeSubs} sub${activeSubs === 1 ? "" : "s"}`)))
+          .when(activeSubs > 0, el => el.child(div().px(5).py(0.5).rounded(4).bg(fade(t.accent, "22")).text_size(10.5).text_color(t.accent).child(`${activeSubs} sub${activeSubs === 1 ? "" : "s"}`)))
           .when(done > 0, el => el.child(div().text_color(t.done).child(`· ${done} done`)))
           .when(needs > 0, el => el.child(div().font_semibold().text_color(t.blocked).child(`· ${needs} ${needs === 1 ? "needs" : "need"} you`)))
       )

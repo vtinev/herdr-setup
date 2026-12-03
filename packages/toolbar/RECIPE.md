@@ -4,7 +4,7 @@ A tab bar with a Tools menu and a status bar that counts your agents. Includes M
 
 ![Tabs, Tools & Status](preview.png)
 
-*The picture is an illustration with sample data, not a screenshot.*
+*A real screenshot of the addon, showing sample data.*
 
 ## What you see
 

@@ -4,7 +4,7 @@ A sidebar list of coding agents, grouped by project, with the helper agents they
 
 ![Agents Plus](preview.png)
 
-*The picture is an illustration with sample data, not a screenshot.*
+*A real screenshot of the addon, showing sample data.*
 
 ## What you see
 

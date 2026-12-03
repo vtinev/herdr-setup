@@ -4,7 +4,7 @@ A tab for finding, reading and reopening past coding-agent chats. Filters on the
 
 ![Memex](preview.png)
 
-*The picture is an illustration with sample data, not a screenshot.*
+*A real screenshot of the addon, showing sample data.*
 
 ## What you see
 

@@ -4,6 +4,9 @@ import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, TextView } from "gpui-base";
 import { spaces, machines, exec, run, theme, window, shared, checking } from "herdr";
 
+// Some themes already have see-through colors (#rrggbbaa); leave those as they are.
+const fade = (color, alpha) => (/^#[0-9a-f]{6}$/i.test(color) ? color + alpha : color);
+
 const MEMEX_BIN = "memex";
 const memexBin = () => shared("memex.bin") || MEMEX_BIN;
 const wslPrefix = () => {
@@ -374,7 +377,7 @@ export default class MemexView extends View {
             const on = this.selected?.session_id === s.session_id;
             const summary = (s.label || "Untitled session").replace(/\s+/g, " ").trim();
             return v_flex().id(`mx-sess-${s.session_id}-${idx}`).flex_none().p(9).gap(5).rounded(8).cursor_pointer()
-              .border_1().border_color(on ? t.accent + "88" : t.border)
+              .border_1().border_color(on ? fade(t.accent, "88") : t.border)
               .bg(on ? t.selected : t.background)
               .hover(st => st.bg(on ? t.selected : t.hover))
               .on_click((_e, cx) => this.selectSession(s, cx))
@@ -461,7 +464,7 @@ export default class MemexView extends View {
             const shown = isLong && !expanded ? text.slice(0, 2400) + "\n\n*… (truncated)*" : text;
             return v_flex().id(`mx-turn-${i}`).flex_none().p(12).gap(8).rounded(9)
               .bg(isUser ? t.selected : t.surface)
-              .border_1().border_color(isUser ? t.accent + "55" : t.border)
+              .border_1().border_color(isUser ? fade(t.accent, "55") : t.border)
               .child(
                 h_flex().items_center().justify_between().gap(8)
                   .child(div().text_size(10.5).font_semibold().text_color(isUser ? t.accent : t.muted).child(isUser ? "YOU" : (sel.source || "AGENT").toUpperCase()))

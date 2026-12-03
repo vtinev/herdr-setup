@@ -4,7 +4,7 @@ A sidebar list of projects that uses each project's own website icon when it fin
 
 ![Spaces Plus](preview.png)
 
-*The picture is an illustration with sample data, not a screenshot.*
+*A real screenshot of the addon, showing sample data.*
 
 ## What you see
 

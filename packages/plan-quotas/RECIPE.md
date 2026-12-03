@@ -4,7 +4,7 @@ A tab with four cards showing coding-plan limits and local usage for Claude Code
 
 ![Plan Quotas](preview.png)
 
-*The picture is an illustration with sample data, not a screenshot.*
+*A real screenshot of the addon, showing sample data.*
 
 ## What you see
 

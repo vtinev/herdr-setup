@@ -3,6 +3,9 @@ import { div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { spaces, machines, exec, window, shared } from "herdr";
 
+// Some themes already have see-through colors (#rrggbbaa); leave those as they are.
+const fade = (color, alpha) => (/^#[0-9a-f]{6}$/i.test(color) ? color + alpha : color);
+
 const PROVIDER_URLS = {
   claude: "https://claude.ai/settings/usage",
   codex: "https://chatgpt.com/codex/settings/usage",
@@ -317,7 +320,7 @@ function renderCard(p, t) {
 export function renderQuotasGrid(state, t) {
   if (!state) return div();
   if (state.error) {
-    return div().p(12).rounded(8).bg(t.ansi1 + "18").border_1().border_color(t.ansi1).text_size(11.5).text_color(t.ansi1)
+    return div().p(12).rounded(8).bg(fade(t.ansi1, "18")).border_1().border_color(t.ansi1).text_size(11.5).text_color(t.ansi1)
       .child(`Plan quotas error: ${state.error}`);
   }
   const providers = state.data?.providers ?? [];

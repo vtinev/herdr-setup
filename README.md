@@ -25,7 +25,7 @@ Full architectural specification and agent build recipe: [`herdr-app/RECIPE.md`]
 
 ## Addon Gallery
 
-Each folder installs on its own. Pictures are illustrations with sample data, not screenshots.
+Each folder installs on its own. Pictures are real screenshots showing sample data.
 
 ### [Memex](packages/memex)
 

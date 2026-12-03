@@ -4,7 +4,7 @@ A bar above each pane showing its program, short folder path, Git branch and a b
 
 ![Pane Plus](preview.png)
 
-*The picture is an illustration with sample data, not a screenshot.*
+*A real screenshot of the addon, showing sample data.*
 
 ## What you see
 

@@ -7,6 +7,9 @@ import { v_flex, h_flex, ScrollHandle } from "gpui-base";
 import { spaces, machines, panes, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout, checking } from "herdr";
 import { resolveProjectFavicon } from "./favicon.js";
 
+// Some themes already have see-through colors (#rrggbbaa); leave those as they are.
+const fade = (color, alpha) => (/^#[0-9a-f]{6}$/i.test(color) ? color + alpha : color);
+
 function find(node, id) {
   if (node?.id === id) return node;
   for (const child of node?.children ?? []) {
@@ -514,7 +517,7 @@ export default class SpacesPlus extends View {
     return railCell(h_flex()
       .id(`space-${w.id}`).relative().w(RAIL_CELL).h(30).rounded(7).justify_center().items_center().cursor_pointer()
       .tooltip(tip)
-      .when(w.active, (el) => el.bg(t.selected).border_1().border_color(t.accent + "66"))
+      .when(w.active, (el) => el.bg(t.selected).border_1().border_color(fade(t.accent, "66")))
       .when(!w.active, (el) => el.hover((s) => s.bg(t.hover)))
       .on_click(() => run("space.select", { id: w.id }))
       .child(

@@ -7,6 +7,9 @@ import { v_flex, h_flex } from "gpui-base";
 import { agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout, checking } from "herdr";
 import { scanLiveSubagents } from "./subagents.js";
 
+// Some themes already have see-through colors (#rrggbbaa); leave those as they are.
+const fade = (color, alpha) => (/^#[0-9a-f]{6}$/i.test(color) ? color + alpha : color);
+
 const MARK = { ansi6: "#22a99a", ansi3: "#e3814f", ansi4: "#5b8def", ansi5: "#8b7cf6", ansi2: "#3fae6a", ansi1: "#d9649a" };
 
 function find(node, id) {
@@ -209,8 +212,8 @@ export default class AgentsPlus extends View {
 
     return h_flex()
       .id(`sub-${k.address}`).pl(18).pr(7).py(4).mb(2).rounded(7).flex_none().gap(6).items_center()
-      .bg(on ? t.selected : t.background + "aa")
-      .border_1().border_color(on ? t.accent + "55" : t.border + "66")
+      .bg(on ? t.selected : fade(t.background, "aa"))
+      .border_1().border_color(on ? fade(t.accent, "55") : fade(t.border, "66"))
       .cursor_pointer().hover((el) => el.bg(t.hover))
       .on_click(() => (this.listed.has(k.address) ? run("pane.focus", { terminal: k.address }) : this.peek(k.address)))
       .child(div().text_size(11).text_color(t.dim).child(s.lines.at(-1) || "├"))
@@ -228,8 +231,8 @@ export default class AgentsPlus extends View {
     const working = sub.status === "working";
     return h_flex()
       .id(`ipsub-${sub.id}`).pl(18).pr(7).py(4).mb(2).rounded(7).flex_none().gap(6).items_center()
-      .bg(t.background + "aa")
-      .border_1().border_color(working ? t.accent + "44" : t.border + "66")
+      .bg(fade(t.background, "aa"))
+      .border_1().border_color(working ? fade(t.accent, "44") : fade(t.border, "66"))
       .when(Boolean(parentPane), el => el.cursor_pointer().hover(s => s.bg(t.hover)).on_click(() => run("pane.focus", { pane: parentPane })))
       .child(div().text_size(11).text_color(t.dim).child(isLast ? "└" : "├"))
       .child(
@@ -251,10 +254,10 @@ export default class AgentsPlus extends View {
   status(t, a, compact = false) {
     const color = t[a.status] ?? t.dim;
     if (a.status === "working") return svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900);
-    if (a.status === "blocked" && compact) return div().size(14).flex_none().rounded(4).bg(t.blocked + "26").text_size(10).font_bold().text_color(t.blocked).flex().items_center().justify_center().child("!");
-    if (a.status === "blocked") return div().flex_none().px(5).h(16).rounded(4).bg(t.blocked + "26").text_size(10).font_semibold().text_color(t.blocked).flex().items_center().child("Needs you");
+    if (a.status === "blocked" && compact) return div().size(14).flex_none().rounded(4).bg(fade(t.blocked, "26")).text_size(10).font_bold().text_color(t.blocked).flex().items_center().justify_center().child("!");
+    if (a.status === "blocked") return div().flex_none().px(5).h(16).rounded(4).bg(fade(t.blocked, "26")).text_size(10).font_semibold().text_color(t.blocked).flex().items_center().child("Needs you");
     if (a.status === "idle") return div().size(7).mx(2).flex_none().rounded(4).border(1.5).border_color(t.idle ?? t.dim);
-    return div().size(7).mx(2).flex_none().rounded(4).bg(a.status === "done" ? color : t.dim + "00");
+    return div().size(7).mx(2).flex_none().rounded(4).bg(a.status === "done" ? color : "#00000000");
   }
 
   render(cx) {
@@ -315,7 +318,7 @@ export default class AgentsPlus extends View {
       const open = !this.folded.has(a.address);
       return div()
         .id(`fold-${a.address}`).h(16).px(4).gap(3).flex().items_center().rounded(4).text_size(10)
-        .bg(anySubWorking ? t.accent + "22" : t.raised)
+        .bg(anySubWorking ? fade(t.accent, "22") : t.raised)
         .text_color(anySubWorking ? t.accent : t.muted)
         .cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground))
         .on_click((_e, cx) => { cx.stop_propagation(); open ? this.folded.add(a.address) : this.folded.delete(a.address); cx.notify(); })
@@ -332,7 +335,7 @@ export default class AgentsPlus extends View {
         return h_flex()
           .id(`ag-${a.address}`).relative().w(32).h(30).mx(6).rounded(7).flex_none().items_center().justify_center().cursor_pointer()
           .tooltip(tip)
-          .when(a.focused, (el) => el.bg(t.selected).border_1().border_color(t.accent + "66"))
+          .when(a.focused, (el) => el.bg(t.selected).border_1().border_color(fade(t.accent, "66")))
           .when(!a.focused, (el) => el.hover((s) => s.bg(t.hover)))
           .on_click(() => run("pane.focus", { pane: a.pane }))
           .child(
@@ -377,12 +380,12 @@ export default class AgentsPlus extends View {
         .flex_none()
         .rounded(8)
         .border_1()
-        .border_color(a.focused ? t.accent + "66" : t.border + "88")
-        .bg(a.focused ? t.selected : t.surface + "80")
+        .border_color(a.focused ? fade(t.accent, "66") : fade(t.border, "88"))
+        .bg(a.focused ? t.selected : fade(t.surface, "80"))
         .items_center()
         .gap(8)
         .cursor_pointer()
-        .hover((s) => s.bg(a.focused ? t.selected : t.hover).border_color(a.focused ? t.accent + "99" : t.input))
+        .hover((s) => s.bg(a.focused ? t.selected : t.hover).border_color(a.focused ? fade(t.accent, "99") : t.input))
         .on_hover((on, cx) => {
           if (on) this.hovered = a.address;
           else if (this.hovered === a.address) this.hovered = null;
@@ -507,7 +510,7 @@ export default class AgentsPlus extends View {
             .child(div().text_size(11.5).font_semibold().text_color(t.muted).child("Agents"))
             .when(activeSubCount > 0, hdr =>
               hdr.child(
-                div().px(6).py(1).rounded(4).bg(t.accent + "22").text_size(10).font_medium().text_color(t.accent)
+                div().px(6).py(1).rounded(4).bg(fade(t.accent, "22")).text_size(10).font_medium().text_color(t.accent)
                   .child(`${activeSubCount} sub${activeSubCount === 1 ? "" : "s"} active`)
               )
             )
