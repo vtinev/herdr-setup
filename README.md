@@ -1,25 +1,63 @@
-# Herdr Desktop · Windows + Debian WSL
+# Herdr · Amber Phosphor & Agent Workspace Mods
 
-My Herdr Desktop configuration for working with coding agents. The active layout is `main-skillshare`. The snapshot includes the Amber Phosphor and Amber Phosphor Night themes, panel sizes, keyboard shortcuts, program definitions, icons, frame customizations and all 29 installed mods.
+![Amber Phosphor Preview](herdr-app/preview.png)
 
-The left sidebar groups agents by project, reuses the project icons from Spaces, and displays the chat title above the agent name. Plugins & Tools opens Skillshare, Memex and Insights. The title-bar × minimizes Herdr to the Windows taskbar.
+Open-source **Amber Phosphor** layout, themes, and 6 native GPUI workspace mods for [Herdr Desktop](https://herdr.dev) across **macOS, Linux, and Windows (+ WSL)**.
 
-## Restore
+## What's Included
 
-1. Install Herdr Desktop on Windows and open it once to generate the app-managed files. The source machine recorded Desktop 0.1.18 and Herdr Core 0.1.22. Add your Debian WSL machine to Herdr and install the agents you use there.
-2. Fully exit Herdr using **Close window** in its command palette. Clone this repo and run the following from its root in WSL, substituting your Windows username.
+| Component | Path | Description |
+|---|---|---|
+| **Amber Phosphor Layout** | [`herdr-app/layouts/amber-phosphor.json`](herdr-app/layouts/amber-phosphor.json) | Custom chromeless workspace pairing `spaces-plus`, `agents-plus`, `tabs-plus`, framed card panes, and collapsible `files`/`changes` panels. Zero third-party mod dependencies. |
+| **Amber Phosphor Themes** | [`herdr-app/themes/`](herdr-app/themes) | `amber-phosphor` and `amber-phosphor-night` warm CRT palettes (`#181613` / `#100f0d` backgrounds, `#e5a445` phosphor accent). |
+| **`agents-plus`** | [`herdr-app/mods/agents-plus/`](herdr-app/mods/agents-plus) | Project-grouped 2-line agent cards + **live in-process subagent visualization** (tracks active Claude Code `Task` subagents and Antigravity `invoke_subagent` runs, model badges, and live tool actions). |
+| **`spaces-plus`** | [`herdr-app/mods/spaces-plus/`](herdr-app/mods/spaces-plus) | Auto-discovers each repo's `favicon.{svg,png,webp,ico}` (locally or over WSL/SSH) as its Space icon, falling back to colored initial tiles. |
+| **`tabs-plus` + `tools-menu`** | [`herdr-app/mods/tabs-plus/`](herdr-app/mods/tabs-plus), [`herdr-app/mods/tools-menu/`](herdr-app/mods/tools-menu) | Tab bar with an extensible **Tools** popover menu and configurable Windows `×` minimize-to-taskbar behavior. |
+| **`memex`** | [`herdr-app/mods/memex/`](herdr-app/mods/memex) | Native GPUI browser for [`memex`](https://github.com/nicosuave/memex): cross-agent BM25 search, project/agent filters, formatted session reader, and 1-click session resume/transfer across Claude, Codex, Antigravity, and Kimi. |
+| **`plan-quotas`** | [`herdr-app/mods/plan-quotas/`](herdr-app/mods/plan-quotas) | Live rate-limit & quota dashboard for Claude Code (5h/7d OAuth utilization windows), Codex (`rate_limits`), Antigravity (24h/7d tokens), and Kimi Code. |
+| **Local Coder (WSL / LM Studio)** | [`wsl/`](wsl) | Optional OpenCode wrapper (`local-coder`) that automatically swaps/loads a configured local LM Studio model before launching OpenCode. |
 
-   ```sh
-   python3 restore.py '/mnt/c/Users/YOUR_USER/.config/herdr-app'
-   ```
+Full architectural specification and agent build recipe: [`herdr-app/RECIPE.md`](herdr-app/RECIPE.md).
 
-3. Start Herdr. The restore script backs up an existing profile beside the destination and merges the saved layout preferences into its shared state. To undo, exit Herdr and restore the printed backup directory.
+---
 
-## Extension dependencies
+## Install
 
-- **Memex** uses the Debian WSL binary at `~/.local/bin/memex`. Version 0.36.0 was installed on the source machine. Install Memex in WSL and run `memex index` to build your own index. Use `--memex-bin /absolute/path/to/memex` when restoring a different installation. The local Windows fallback launcher targets the distro named Debian.
-- **Skillshare** uses the Skillshare CLI in the target environment (source version 0.35.0). Connect your own skills repository.
-- **Insights** uses Windows Node.js. Install Node on the Windows PATH, or pass its full Windows path to the restore command, for example `--node 'C:\Program Files\nodejs\node.exe'`.
-- **Local Coder** is an optional OpenCode launcher for LM Studio. Install the supplied `wsl/local-coder` in `~/.local/bin`, where it expects OpenCode. Set `LMS_BIN` to the WSL path of Windows lms.exe if it isn't on PATH. The launcher unloads other models when its configured Qwen model needs loading. The accompanying OpenCode configuration reads your endpoint and key from `LM_STUDIO_BASE_URL` and `LM_STUDIO_API_KEY`; merge it into your own OpenCode config.
+### Option A: Full Layout + Mods (`restore.py`)
 
-Projects, machine pairings, login credentials, preview caches and conversation history are machine-local. The Spaces extension discovers project icons again from the connected projects. Herdr and bundled third-party notices are included alongside the original per-extension notices.
+1. Install [Herdr Desktop](https://herdr.dev) and open it once so it initializes `~/.config/herdr-app`.
+2. Run the non-destructive installer (backs up any overwritten files and merges `programs.json` / `shared.json` without touching your spaces or unrelated mods):
+
+```sh
+# macOS / Linux (defaults to ~/.config/herdr-app)
+python3 restore.py
+
+# Windows from WSL
+python3 restore.py '/mnt/c/Users/YOUR_USER/.config/herdr-app'
+```
+
+Useful flags:
+- `--keep-settings` — keep your existing `settings.json` (fonts, zoom, sounds) and only install the layout, themes, and mods.
+- `--no-switch-layout` — install everything without changing your currently active layout (`Ctrl+Shift+L` or `herdr-app do layout.switch --name amber-phosphor` switches later).
+- `--memex-bin /path/to/memex` — custom path to `memex` if it isn't in `PATH`, `~/.local/bin`, or `~/.cargo/bin`.
+- `--wsl-distro Ubuntu` — explicit WSL distro name for Windows local fallbacks (defaults to your default WSL distro).
+
+### Option B: Cherry-Pick Individual Mods or Themes
+
+Copy any folder from `herdr-app/mods/<name>` into `~/.config/herdr-app/mods/` (or `herdr-app/themes/*.json` into `~/.config/herdr-app/themes/`). Herdr hot-reloads mods and themes live within a second.
+
+Both **`memex`** and **`plan-quotas`** register Command Palette actions (`Ctrl+Shift+P` → **Memex** / **Plan Quotas**), so they work in any layout even without `tabs-plus` or `tools-menu`.
+
+---
+
+## Optional Companion Requirements & Integrations
+
+- **Python 3** on the target machine is used by `plan-quotas` and `agents-plus` (subagent scanner).
+- **[`memex` CLI](https://github.com/nicosuave/memex)** is required for the **Memex** tab (`memex index` builds your initial search index).
+- **Companion community mods:** `tools-menu` automatically detects and surfaces [Skillshare](https://github.com/runkids/skillshare) when a `#skillshare-panel` node is present in your layout, and [Herdr Insights](https://herdr.dev/mods) when `"tools-menu.insights": true` is set in `shared.json`.
+- **Windows close button behavior:** `tabs-plus` minimizes to the taskbar on `×` on Windows by default; set `"tabs-plus.closeMinimizes": false` in `shared.json` to close the window instead.
+- **Local Coder (`wsl/local-coder`):** Copy `wsl/local-coder` to `~/.local/bin/local-coder`, merge `wsl/opencode.json` into your OpenCode config (`LM_STUDIO_BASE_URL`, `LM_STUDIO_API_KEY`), and optionally set `LOCAL_CODER_MODEL` / `LMS_BIN`.
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE). `spaces-plus`, `agents-plus`, and `tabs-plus` include modified code derived from Herdr Desktop's Apache-2.0 shipped mods.

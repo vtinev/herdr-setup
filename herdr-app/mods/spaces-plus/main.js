@@ -1,5 +1,6 @@
-// Enhanced Spaces panel: uses each project's favicon as its space avatar when
-// available (cached locally under data/space-favicons/), falling back to colored letter tiles.
+// Modified from Herdr's shipped `spaces` mod under the Apache License 2.0:
+// Enhanced Spaces panel that discovers each project's favicon as its space avatar
+// (cached locally under data/space-favicons/), falling back to colored letter tiles.
 
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";

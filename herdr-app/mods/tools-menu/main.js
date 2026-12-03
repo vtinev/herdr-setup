@@ -1,8 +1,7 @@
 // Unified Tools/Plugins dropdown popup for Herdr workspace extensions.
-// Add new plugins to the PLUGINS list below.
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { spaces, panes, layout, run, theme, props, closeOverlay } from "herdr";
+import { spaces, panes, layout, run, theme, props, shared, closeOverlay } from "herdr";
 
 function findNode(node, id) {
   if (node?.id === id) return node;
@@ -33,6 +32,7 @@ const PLUGINS = [
     label: "Skillshare",
     subtitle: "Manage skills & agents",
     icon: "mods/workspace-chrome/layers.svg",
+    isAvailable: () => Boolean(findNode(layout(), "skillshare-panel")),
     isActive: () => {
       const node = findNode(layout(), "skillshare-panel");
       return Boolean(node && !node.hidden);
@@ -44,14 +44,25 @@ const PLUGINS = [
     label: "Memex",
     subtitle: "Search & resume history",
     icon: "mods/memex/memex.svg",
+    isAvailable: () => true,
     isActive: () => isModTabOpen("memex"),
     run: () => openOrFocusModTab("memex", "Memex"),
   },
   {
+    id: "plan-quotas",
+    label: "Plan Quotas",
+    subtitle: "Live quotas & token usage",
+    icon: "mods/plan-quotas/quotas.svg",
+    isAvailable: () => true,
+    isActive: () => isModTabOpen("plan-quotas"),
+    run: () => openOrFocusModTab("plan-quotas", "Plan Quotas"),
+  },
+  {
     id: "insights",
     label: "Insights",
-    subtitle: "Plan quotas & token usage",
+    subtitle: "Activity & analytics dashboard",
     icon: "mods/insights/insights.svg",
+    isAvailable: () => Boolean(shared("tools-menu.insights")) || shared("layout") === "main-skillshare" || isModTabOpen("insights"),
     isActive: () => isModTabOpen("insights"),
     run: () => openOrFocusModTab("insights", "Insights"),
   },
@@ -60,6 +71,7 @@ const PLUGINS = [
 export default class ToolsMenu extends View {
   render() {
     const t = theme();
+    const shown = PLUGINS.filter(item => item.isAvailable());
     return v_flex()
       .w_full()
       .p(6)
@@ -70,7 +82,7 @@ export default class ToolsMenu extends View {
       .child(
         div().px(8).pt(3).pb(5).text_size(10.8).font_semibold().text_color(t.dim).child("Plugins & Tools")
       )
-      .children(PLUGINS.map(item => {
+      .children(shown.map(item => {
         const active = item.isActive();
         return h_flex()
           .id(`tool-${item.id}`)

@@ -1,0 +1,5 @@
+jsconfig.json
+*.d.ts
+*.error
+__pycache__/
+.DS_Store

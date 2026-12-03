@@ -1,6 +1,6 @@
 // Live scanner for in-process subagents (Claude Code Task subagents & Antigravity invoke_subagent)
 // so Herdr's Agents panel shows what each subagent is actively doing, not just a count.
-import { spaces, machines, exec } from "herdr";
+import { spaces, machines, exec, window, shared } from "herdr";
 
 const SCAN_PY = `
 import os, glob, json, time
@@ -141,7 +141,18 @@ function targetMachine() {
 
 export async function scanLiveSubagents() {
   const on = targetMachine();
-  const r = await exec("python3", ["-c", SCAN_PY], { on });
-  if (r.code !== 0) return [];
-  return JSON.parse(r.stdout || "[]");
+  const tryExec = (cmd, args, opts) => exec(cmd, args, opts).catch(() => null);
+  let r = null;
+  if (on) {
+    r = await tryExec("python3", ["-c", SCAN_PY], { on });
+  } else if (window()?.platform === "windows") {
+    const distro = shared("agents-plus.wslDistro");
+    const wslArgs = distro ? ["-d", String(distro), "--", "python3", "-c", SCAN_PY] : ["--", "python3", "-c", SCAN_PY];
+    r = await tryExec("wsl.exe", wslArgs);
+    if (!r || r.code !== 0) r = await tryExec("python", ["-c", SCAN_PY]);
+  } else {
+    r = await tryExec("python3", ["-c", SCAN_PY]);
+  }
+  if (!r || r.code !== 0) return [];
+  try { return JSON.parse(r.stdout || "[]"); } catch { return []; }
 }

@@ -1,6 +1,6 @@
-// Enhanced Agents panel: clean 2-line cards showing Project (Space) + Agent name,
-// PLUS live Subagent visualization (both Herdr sub-terminals and in-process Claude/Antigravity subagents)
-// showing each subagent's task description, model badge, and current tool action.
+// Modified from Herdr's shipped `agents` mod under the Apache License 2.0:
+// Enhanced Agents panel with 2-line Project + Agent cards and live Subagent visualization
+// (both Herdr sub-terminals and in-process Claude/Antigravity subagents).
 
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";

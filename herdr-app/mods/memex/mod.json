@@ -1,1 +1,12 @@
-{ "place": "none", "title": "Memex" }
+{
+  "place": "none",
+  "title": "Memex",
+  "palette": [
+    {
+      "title": "Memex",
+      "command": "tab.new",
+      "args": { "name": "Memex", "mod": "memex" },
+      "words": "search history sessions transcripts resume claude codex antigravity kimi"
+    }
+  ]
+}

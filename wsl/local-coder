@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# OpenCode on the local LM Studio coder model (Qwen3-Coder-30B-A3B, fully on the 3090).
-# Ensures the model is loaded with the right settings, swapping out other LLMs if needed.
+# OpenCode launcher for a local LM Studio coding model.
+# Ensures the configured model is loaded before launching OpenCode, unloading other LLMs if needed.
 set -euo pipefail
 LMS=${LMS_BIN:-lms.exe}
-MODEL=qwen3-coder-30b-a3b-instruct
+MODEL=${LOCAL_CODER_MODEL:-qwen3-coder-30b-a3b-instruct}
+CTX=${LOCAL_CODER_CTX:-32768}
+OPENCODE=${OPENCODE_BIN:-"$HOME/.local/bin/opencode"}
 
 if ! "$LMS" ps 2>/dev/null | tr -d '\r' | grep -q "^$MODEL "; then
   printf '\033[38;2;229;164;69m⚡ loading %s …\033[0m\n' "$MODEL"
   "$LMS" unload --all >/dev/null 2>&1 || true
-  "$LMS" load "$MODEL" --context-length 32768 --gpu max --parallel 1 -y >/dev/null 2>&1
+  "$LMS" load "$MODEL" --context-length "$CTX" --gpu max --parallel 1 -y >/dev/null 2>&1
 fi
-exec "$HOME/.local/bin/opencode" "$@"
+exec "$OPENCODE" "$@"

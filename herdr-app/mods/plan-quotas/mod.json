@@ -1,0 +1,11 @@
+{
+  "place": "none",
+  "palette": [
+    {
+      "title": "Plan Quotas",
+      "command": "tab.new",
+      "args": { "name": "Plan Quotas", "mod": "plan-quotas" },
+      "words": "usage tokens rate limits claude codex antigravity kimi"
+    }
+  ]
+}

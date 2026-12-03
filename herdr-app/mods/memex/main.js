@@ -2,9 +2,14 @@
 // formatted conversation reader, and 1-click session resume.
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { spaces, machines, exec, run, theme, checking } from "herdr";
+import { spaces, machines, exec, run, theme, window, shared, checking } from "herdr";
 
 const MEMEX_BIN = "memex";
+const memexBin = () => shared("memex.bin") || MEMEX_BIN;
+const wslPrefix = () => {
+  const distro = shared("memex.wslDistro");
+  return distro ? ["wsl.exe", "-d", String(distro), "--"] : ["wsl.exe", "--"];
+};
 const SOURCES = [
   { id: "all", label: "All" },
   { id: "claude", label: "Claude", icon: "icons/claude.svg" },
@@ -31,10 +36,18 @@ function targetMachine() {
   return machines().find(m => m.state === "connected")?.name ?? null;
 }
 
-function runMemex(args, on) {
+async function runMemex(args, on) {
+  const bin = memexBin();
   const full = ["--non-interactive", "--no-update-check", ...args];
-  if (on) return exec(MEMEX_BIN, full, { on });
-  return exec("wsl.exe", ["-d", "Debian", "--", MEMEX_BIN, ...full]);
+  const posixSh = ["sh", "-c", 'export PATH="$HOME/.local/bin:$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"; exec "$0" "$@"', bin, ...full];
+  if (on) return exec(posixSh[0], posixSh.slice(1), { on });
+  if (window()?.platform === "windows") {
+    const direct = await exec(bin, full).catch(() => null);
+    if (direct?.code === 0) return direct;
+    const wsl = wslPrefix();
+    return exec(wsl[0], [...wsl.slice(1), ...posixSh]);
+  }
+  return exec(posixSh[0], posixSh.slice(1));
 }
 
 function timeAgo(isoOrMs) {
@@ -215,10 +228,11 @@ export default class MemexView extends View {
   }
 
   openTui() {
+    const bin = memexBin();
     const space = spaces().find(s => s.active);
-    const argv = space?.machine === "wsl-debian"
-      ? [MEMEX_BIN]
-      : ["wsl.exe", "-d", "Debian", "--", MEMEX_BIN];
+    const useWsl = !space?.machine && window()?.platform === "windows";
+    const shCmd = ["sh", "-lc", `export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"; exec '${bin.replace(/'/g, "'\\''")}'`];
+    const argv = useWsl ? [...wslPrefix(), ...shCmd] : shCmd;
     run("tab.new", { name: "Memex TUI", argv });
   }
 
@@ -226,15 +240,15 @@ export default class MemexView extends View {
     const cmd = this.selected?.resume_cmd;
     if (!cmd) return;
     const space = spaces().find(s => s.active);
-    const argv = space?.machine === "wsl-debian"
-      ? ["sh", "-lc", cmd]
-      : ["wsl.exe", "-d", "Debian", "--", "sh", "-lc", cmd];
+    const useWsl = !space?.machine && window()?.platform === "windows";
+    const argv = useWsl ? [...wslPrefix(), "sh", "-lc", cmd] : ["sh", "-lc", cmd];
     run("tab.new", { name: this.selected.project || "Resumed", argv });
   }
 
   openInAgent(target) {
     const sel = this.selected;
     if (!sel?.session_id) return;
+    const bin = memexBin();
     this.showOpenIn = false;
     if (sel.source === target && sel.resume_cmd) {
       this.resumeSelected();
@@ -243,22 +257,22 @@ export default class MemexView extends View {
     const sid = sel.session_id.replace(/[^A-Za-z0-9_.:-]/g, "");
     const src = (sel.source || "").replace(/[^A-Za-z0-9_-]/g, "");
     const cwd = (sel.resume_cwd || "~").replace(/'/g, "'\\''");
+    const pathInit = `export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"; cd '${cwd}' 2>/dev/null || true`;
     let script;
     if (target === "claude" || target === "codex") {
       const srcFlag = src ? `--source '${src}'` : "";
       const launch = target === "claude" ? 'exec claude --resume "$nid"' : 'exec codex resume "$nid"';
-      script = `cd '${cwd}' 2>/dev/null || true; out=$('${MEMEX_BIN}' transfer --non-interactive --no-update-check ${srcFlag} --to ${target} --turns 60 -- '${sid}'); printf '%s\\n' "$out"; nid=$(printf '%s\\n' "$out" | sed -n 's|.*/\\([0-9a-fA-F-]\\{8,\\}\\)\\.jsonl.*|\\1|p' | head -n 1); if [ -n "$nid" ]; then ${launch}; else exec ${target}; fi`;
+      script = `${pathInit}; out=$('${bin}' transfer --non-interactive --no-update-check ${srcFlag} --to ${target} --turns 60 -- '${sid}'); printf '%s\\n' "$out"; nid=$(printf '%s\\n' "$out" | sed -n 's|.*/\\([0-9a-fA-F-]\\{8,\\}\\)\\.jsonl.*|\\1|p' | head -n 1); if [ -n "$nid" ]; then ${launch}; else exec ${target}; fi`;
     } else if (target === "antigravity") {
       const ctxFile = `/tmp/memex-ctx-${sid.slice(0, 12)}.md`;
-      script = `cd '${cwd}' 2>/dev/null || true; '${MEMEX_BIN}' session --non-interactive --no-update-check --limit 50 --max-chars 24000 --format text -- '${sid}' > '${ctxFile}'; exec agy -i 'Read ${ctxFile} for prior session context and summarize where we left off so we can continue.'`;
+      script = `${pathInit}; '${bin}' session --non-interactive --no-update-check --limit 50 --max-chars 24000 --format text -- '${sid}' > '${ctxFile}'; exec agy -i 'Read ${ctxFile} for prior session context and summarize where we left off so we can continue.'`;
     } else {
       const ctxFile = `/tmp/memex-ctx-${sid.slice(0, 12)}.md`;
-      script = `cd '${cwd}' 2>/dev/null || true; '${MEMEX_BIN}' session --non-interactive --no-update-check --limit 50 --max-chars 24000 --format text -- '${sid}' > '${ctxFile}'; printf 'Saved session context to %s\\n' '${ctxFile}'; exec kimi`;
+      script = `${pathInit}; '${bin}' session --non-interactive --no-update-check --limit 50 --max-chars 24000 --format text -- '${sid}' > '${ctxFile}'; printf 'Saved session context to %s\\n' '${ctxFile}'; exec kimi`;
     }
     const space = spaces().find(s => s.active);
-    const argv = space?.machine === "wsl-debian"
-      ? ["sh", "-lc", script]
-      : ["wsl.exe", "-d", "Debian", "--", "sh", "-lc", script];
+    const useWsl = !space?.machine && window()?.platform === "windows";
+    const argv = useWsl ? [...wslPrefix(), "sh", "-lc", script] : ["sh", "-lc", script];
     run("tab.new", { name: `${sel.project || "Session"} · ${target}`, argv });
   }
 
