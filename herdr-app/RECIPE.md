@@ -32,6 +32,8 @@ Left to right across a `titlebar: "none"` frame on `#0f0e0c` canvas:
 - **Plan Quotas (`plan-quotas`):** Full-tab dashboard (`Ctrl+Shift+U` or Command Palette) with a card for every installed or running agent: limit bars and reset timers where the agent shares them, else token counts, else a plain note.
 - **Windows close behavior (`tabs-plus`):** On Windows, clicking the title-bar `×` minimizes Herdr to the taskbar by default (`shared("tabs-plus.closeMinimizes") ?? true`); set `"tabs-plus.closeMinimizes": false` in `shared.json` for standard window close.
 
+- **Open Outside (`open-outside`):** Ctrl-click a path in a terminal to open it in its normal app or your editor. `Ctrl+Shift+G`, or the button on a hovered pane header, opens the project.
+
 ## Built from
 
 - **Layout:** `layouts/amber-phosphor.json` (`preview`: `layouts/amber-phosphor.svg`, `theme`: `amber-phosphor`).
@@ -41,11 +43,12 @@ Left to right across a `titlebar: "none"` frame on `#0f0e0c` canvas:
   - `mods/agent-family` (`main.js`, `subagents.js`, `mod.json`) — calls `agents()`, `terminals()`, `panes()`, `spaces()`, `machines()`, `setAgentOrder()`, `setShared()`, `exec()`, `openOverlay()`.
   - `mods/tabs-plus` (`main.js`, `mod.json`, `win-*.svg`) — calls `spaces()`, `panes()`, `layout()`, `openOverlay()`, `run()`.
   - `mods/pane-plus` (`main.js`, `mod.json`, `*.svg`) — calls `panes()`, `props()`, `home()`, `layout()`, `run()`.
+  - `mods/open-outside` (`main.js`, `link.js`, `launch.js`, `paths.js`, `mod.json`, `open.svg`) — opens clicked paths and projects in VS Code, Zed or their normal app; `packages/open-outside/RECIPE.md` lists every program it runs.
   - `mods/status-plus` (`main.js`, `mod.json`) — calls `spaces()`, `panes()`, `agents()`, `keys()`, `shared()`, `nextCommand()`, `run()`.
   - `mods/tools-menu` (`main.js`, `mod.json`, `tools.svg`) — popup overlay opened by `tabs-plus`; calls `spaces()`, `panes()`, `layout()`, `run()`, `closeOverlay()`.
   - `mods/memex` (`main.js`, `mod.json`, `memex.svg`) — invokes the `memex` CLI (`shared("memex.bin") || "memex"`) via `exec()` and renders turns with `TextView.markdown`.
   - `mods/plan-quotas` (`main.js`, `quotas.js`, `mod.json`, `quotas.svg`) — runs an inline `python3` collector via `exec()`; `packages/plan-quotas/RECIPE.md` lists each login it reads and where it goes; opens provider pages with `cx.open_url()`.
-- **Keys:** `keys.json` (`ctrl-shift-m` → `status-plus.memex`, `ctrl-shift-u` → `status-plus.quotas`).
+- **Keys:** `keys.json` (`ctrl-shift-m` → `status-plus.memex`, `ctrl-shift-u` → `status-plus.quotas`, `ctrl-shift-g` → `mod.open:open-outside`).
 - **Themes:** `themes/amber-phosphor.json`, `themes/amber-phosphor-night.json`.
 
 ## Watch out
@@ -56,7 +59,7 @@ Left to right across a `titlebar: "none"` frame on `#0f0e0c` canvas:
 
 ## Done when
 
-1. `herdr-app check` exits `0` for `project-logos`, `agent-family`, `tabs-plus`, `pane-plus`, `status-plus`, `tools-menu`, `memex`, and `plan-quotas`.
+1. `herdr-app check` exits `0` for `project-logos`, `agent-family`, `tabs-plus`, `pane-plus`, `open-outside`, `status-plus`, `tools-menu`, `memex`, and `plan-quotas`.
 2. Switching to `amber-phosphor` (`herdr-app do layout.switch --name amber-phosphor`) renders the warm `#181613` / `#e5a445` workspace with zero `*.error` files.
 3. Project spaces with a repo favicon render that favicon in `project-logos`; active Claude/Antigravity subagents appear indented under their space in `agent-family`.
 4. Clicking **Tools** in `tabs-plus` opens `tools-menu` and launches or focuses **Session Reader** and **Plan Quotas** tabs cleanly.

@@ -1,5 +1,6 @@
 {
   "global": {
+    "ctrl-shift-g": "mod.open:open-outside",
     "ctrl-shift-m": "status-plus.memex",
     "ctrl-shift-u": "status-plus.quotas"
   }

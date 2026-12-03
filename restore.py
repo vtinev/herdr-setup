@@ -102,4 +102,4 @@ if backed_up:
     print(f"Backed up overwritten files to {backup}")
 else:
     shutil.rmtree(backup, ignore_errors=True)
-print(f"Installed Amber Phosphor layout, themes, and 8 mods to {dest}")
+print(f"Installed Amber Phosphor layout, themes, and 9 mods to {dest}")

@@ -13,6 +13,7 @@ PACKAGES = {
     "agent-family": ["agent-family"],
     "project-logos": ["project-logos"],
     "pane-plus": ["pane-plus"],
+    "open-outside": ["open-outside"],
     "toolbar": ["tabs-plus", "tools-menu", "status-plus", "memex", "plan-quotas"],
 }
 
@@ -34,10 +35,13 @@ for package, mods in PACKAGES.items():
         if not same(src, dst):
             bad.append(str(dst))
     bad += [str(folder / f) for f in ("RECIPE.md", "preview.png") if not (folder / f).is_file()]
-keys = ROOT / "packages/toolbar/keys.json"
-if "--check" not in sys.argv:
-    shutil.copy2(ROOT / "herdr-app/keys.json", keys)
-if not keys.is_file() or json.loads(keys.read_text()) != json.loads((ROOT / "herdr-app/keys.json").read_text()):
-    bad.append(str(keys))
+# Each addon gets only the shortcuts that belong to it.
+shortcuts = json.loads((ROOT / "herdr-app/keys.json").read_text())["global"]
+for package, owns in {"toolbar": "status-plus.", "open-outside": "mod.open:open-outside"}.items():
+    keys, want = ROOT / "packages" / package / "keys.json", {"global": {k: v for k, v in shortcuts.items() if v.startswith(owns)}}
+    if "--check" not in sys.argv:
+        keys.write_text(json.dumps(want, indent=2) + "\n")
+    if not keys.is_file() or json.loads(keys.read_text()) != want:
+        bad.append(str(keys))
 print("\n".join(bad) if bad else "packages in sync")
 sys.exit(bool(bad))

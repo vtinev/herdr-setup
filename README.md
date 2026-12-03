@@ -2,7 +2,7 @@
 
 ![Amber Phosphor Preview](herdr-app/preview.png)
 
-Open-source **Amber Phosphor** layout, themes, and 8 native GPUI workspace mods for [Herdr Desktop](https://herdr.dev) across **macOS, Linux, and Windows (+ WSL)**.
+Open-source **Amber Phosphor** layout, themes, and 9 native GPUI workspace mods for [Herdr Desktop](https://herdr.dev) across **macOS, Linux, and Windows (+ WSL)**.
 
 ## What's Included
 
@@ -14,6 +14,7 @@ Open-source **Amber Phosphor** layout, themes, and 8 native GPUI workspace mods 
 | **`project-logos`** | [`herdr-app/mods/project-logos/`](herdr-app/mods/project-logos) | Auto-discovers each repo's `favicon.{svg,png,webp,ico}` (locally or over WSL/SSH) as its Space icon on both expanded rows and the collapsed `44px` rail. |
 | **`tabs-plus` + `tools-menu`** | [`herdr-app/mods/tabs-plus/`](herdr-app/mods/tabs-plus), [`herdr-app/mods/tools-menu/`](herdr-app/mods/tools-menu) | Tab bar with an extensible **Tools** popover menu and configurable Windows `×` minimize-to-taskbar behavior. |
 | **`pane-plus`** | [`herdr-app/mods/pane-plus/`](herdr-app/mods/pane-plus) | Framed pane header that shortens WSL/remote POSIX home paths (`/home/<user>`, `/Users/<user>`) to `~`, shows a live git branch badge, and adds a 1-click `↓ Live` jump pill when scrolled up. |
+| **`open-outside`** | [`herdr-app/mods/open-outside/`](herdr-app/mods/open-outside) | Ctrl-click a path: images, PDFs and media open in their normal app, code in VS Code or Zed at the right line. `Ctrl+Shift+G` opens the project in your editor. |
 | **`status-plus`** | [`herdr-app/mods/status-plus/`](herdr-app/mods/status-plus) | Status bar with live `working`/`done`/`needs you` breakdowns, active subagent count, 1-click **Sessions** & **Quotas** pills, and `Ctrl+Shift+M` / `Ctrl+Shift+U` hotkeys. |
 | **Session Reader for Memex** (`memex`) | [`herdr-app/mods/memex/`](herdr-app/mods/memex) | Unofficial native GPUI browser for nicosuave's [`memex`](https://github.com/nicosuave/memex): cross-agent BM25 search (`/` to focus), formatted selectable Markdown turns (`TextView.markdown`), expandable long turns, and 1-click session resume/transfer. |
 | **`plan-quotas`** | [`herdr-app/mods/plan-quotas/`](herdr-app/mods/plan-quotas) | A card for every agent Herdr supports that you have installed, with limits and reset times where the agent shares them. |
@@ -39,6 +40,10 @@ Each folder installs on its own. Click a picture for its details and full screen
 <tr>
 <td width="50%" valign="top"><a href="packages/session-reader"><img src="packages/session-reader/preview.png" alt="Session Reader for Memex"></a><br><strong><a href="packages/session-reader">Session Reader for Memex</a></strong><br>Search, read and resume past chats from your coding agents, or continue one in a different agent. Filters on the left, chats in the middle, the full conversation on the right. <em>Unofficial. Needs <a href="https://github.com/nicosuave/memex">Memex by nicosuave</a>, not affiliated with it.</em></td>
 <td width="50%" valign="top"><a href="packages/toolbar"><img src="packages/toolbar/preview.png" alt="Tabs, Tools &amp; Status"></a><br><strong><a href="packages/toolbar">Tabs, Tools &amp; Status</a></strong><br>A tab bar with a Tools menu, and a status bar that counts your agents and shows how many need you. Includes Session Reader (unofficial, needs Memex by nicosuave) and Plan Quotas, which its buttons open.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="packages/open-outside"><img src="packages/open-outside/preview.png" alt="Open Outside"></a><br><strong><a href="packages/open-outside">Open Outside</a></strong><br>Ctrl-click any file path your agent prints and it opens where you want it: images, PDFs and videos in their normal app, code in VS Code or Zed at the right line. One shortcut opens the whole project in your editor. Made for Windows with WSL, where paths usually break.</td>
+<td width="50%" valign="top"></td>
 </tr>
 </table>
 

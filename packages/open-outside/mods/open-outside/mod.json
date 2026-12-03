@@ -1,0 +1,7 @@
+{
+  "place": "none",
+  "title": "Open Outside",
+  "overlay": { "kind": "dialog", "width": 320, "height": 166 },
+  "link_handlers": [{ "kind": "file", "pattern": "." }],
+  "palette": [{ "title": "Open project in VS Code or Zed", "command": "mod.open", "args": { "name": "open-outside" }, "words": "editor code zed explorer finder folder" }]
+}

@@ -1,10 +1,12 @@
 // Modified from Herdr's shipped `pane` mod under the Apache License 2.0:
 // shortens WSL/remote POSIX home paths (`/home/<user>`, `/Users/<user>`) to `~`,
-// takes on a full-screen program's color, shows a live git branch badge on each pane, and adds a 1-click `↓ Bottom` pill when scrolled up.
+// takes on a full-screen program's color, shows a live git branch badge on each pane, adds a 1-click `↓ Bottom` pill when scrolled up,
+// and an Open Outside button when that mod is installed.
 
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { panes, props, run, theme, home, layout } from "herdr";
+import { appHome, home, layout, openOverlay, panes, props, run, theme } from "herdr";
+import * as fs from "fs/promises";
 
 // Some themes already have see-through colors (#rrggbbaa); leave those as they are.
 const fade = (color, alpha) => (/^#[0-9a-f]{6}$/i.test(color) ? color + alpha : color);
@@ -63,13 +65,20 @@ function programInk(theme, background) {
 }
 
 export default class PanePlus extends View {
-  init() { this.hovered = false; }
+  init(_props, cx) {
+    this.hovered = false;
+    this.opener = false;
+    cx.spawn(async (cx) => {
+      this.opener = Boolean(await fs.exists(`${appHome().split("\\").join("/")}/mods/open-outside/main.js`).catch(() => false));
+      cx.notify();
+    });
+  }
 
   me() {
     return panes().find((p) => p.pane === props()?.pane);
   }
 
-  button(t, id, iconName, tip, command, args) {
+  button(t, id, iconName, tip, command, args, act = () => run(command, args)) {
     return div()
       .id(id)
       .p(3)
@@ -79,7 +88,7 @@ export default class PanePlus extends View {
       .hover((s) => s.bg(t.hover).text_color(t.foreground))
       .on_click((_e, cx) => {
         cx.stop_propagation();
-        run(command, args);
+        act();
       })
       .child(svg(`mods/pane-plus/${iconName}.svg`).size(14));
   }
@@ -138,6 +147,8 @@ export default class PanePlus extends View {
       .when(st === "blocked", el => el.child(div().flex_none().px(6).h(18).flex().items_center().rounded(5).bg(fade(t.blocked, "26")).text_size(10.5).font_semibold().text_color(t.blocked).child("Needs you")))
       .when(st === "done", el => el.child(div().size(7).flex_none().rounded(4).bg(t.done)))
       .when(this.hovered, el => el
+        .when(this.opener && Boolean(p.terminal), el => el.child(this.button(t, `ph-o-${pane}`, "open", "Open project in VS Code or Zed", null, null,
+          () => openOverlay({ mod: "open-outside", kind: "popup", width: 300, height: 166, props: { pane } }))))
         .child(this.button(t, `ph-r-${pane}`, "split-right", "Split right", "pane.split", { direction: "right", pane }))
         .child(this.button(t, `ph-d-${pane}`, "split-down", "Split down", "pane.split", { direction: "down", pane }))
         .child(this.button(t, `ph-z-${pane}`, p.zoomed ? "unzoom" : "zoom", p.zoomed ? "Unzoom pane" : "Zoom pane", "pane.zoom", { pane }))

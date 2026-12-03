@@ -9,6 +9,7 @@ A slim bar on every pane that shows which agent it is, its folder, its Git branc
 ## What you see
 
 - Designed for a 30px header: 14px program icon, name, path and 18px branch badge.
+- With [Open Outside](../open-outside) installed, hovering also shows a button that opens the project in VS Code or Zed.
 - **Live** appears after scrolling up. Hovering shows split right, split down, zoom and close.
 
 ## How it behaves
@@ -20,8 +21,8 @@ A slim bar on every pane that shows which agent it is, its folder, its Git branc
 
 ## Built from
 
-- `mods/pane-plus/main.js`, `mod.json` and five SVG icons. Set the pane's `header` to `{ "content": { "mod": "pane-plus" }, "reveal": "always", "height": 30, "position": "top" }`. Add `"program_background": true` (Herdr 0.1.19+) for matching colors; the pane frame must be square or use `corners` instead of `radius`.
-- Herdr passes the pane ID in `props`. Uses `panes`, `props`, `run`, `theme`, `home`, `layout` and shipped `workspace-chrome` art.
+- `mods/pane-plus/main.js`, `mod.json` and six SVG icons. Set the pane's `header` to `{ "content": { "mod": "pane-plus" }, "reveal": "always", "height": 30, "position": "top" }`. Add `"program_background": true` (Herdr 0.1.19+) for matching colors; the pane frame must be square or use `corners` instead of `radius`.
+- Herdr passes the pane ID in `props`. Uses `panes`, `props`, `run`, `theme`, `home`, `layout`, `appHome`, `openOverlay`, `fs.exists` and shipped `workspace-chrome` art.
 
 ## Watch out
 

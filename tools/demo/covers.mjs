@@ -9,7 +9,7 @@ const [shots, icons, out] = process.argv.slice(2);
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? "playwright-core");
 const uri = (f, type) => `data:${type};base64,${readFileSync(f).toString("base64")}`;
-const shot = Object.fromEntries(["full", "memex", "plan-quotas", "agent-family", "project-logos", "pane-plus", "toolbar"].map(n => [n, uri(join(shots, `${n}.png`), "image/png")]));
+const shot = Object.fromEntries(["full", "memex", "plan-quotas", "agent-family", "project-logos", "pane-plus", "open-outside", "toolbar"].map(n => [n, uri(join(shots, `${n}.png`), "image/png")]));
 const logo = n => existsSync(join(icons, `${n}.svg`)) ? uri(join(icons, `${n}.svg`), "image/svg+xml") : null;
 const AGENTS = ["claude", "codex", "antigravity", "kimi"];
 
@@ -23,6 +23,8 @@ const COVERS = {
     cards: [["project-logos", [1086, 120, 862, 560], 880, 450, 640], ["project-logos", [56, 56, 826, 400], 700, 140, 760], ["project-logos", [936, 60, 97, 388], 1420, 420, 130]] },
   "packages/pane-plus": { kind: "Herdr mod", title: ["Pane", "Plus"], line: "Know the agent, folder, branch and status of every pane.", foot: "Works with any agent in Herdr",
     cards: [["pane-plus", [56, 56, 930, 690], 700, 90, 640], ["pane-plus", [1013, 56, 931, 520], 960, 350, 590], ["pane-plus", [1013, 638, 931, 384], 720, 640, 600]] },
+  "packages/open-outside": { kind: "Herdr mod", title: ["Open", "Outside"], line: "Click a path. See the real file in your own apps.", foot: "VS Code, Zed and your normal apps",
+    cards: [["open-outside", [56, 56, 894, 760], 690, 90, 640], ["open-outside", [1006, 502, 938, 440], 720, 640, 600], ["open-outside", [1006, 56, 938, 389], 1100, 420, 470]] },
   "packages/plan-quotas": { kind: "Herdr mod", title: ["Plan", "Quotas"], line: "Check your coding plan limits before you hit them.", foot: "A card for every agent in Herdr",
     cards: [["plan-quotas", [38, 151, 951, 491], 690, 70, 650], ["plan-quotas", [1011, 665, 951, 372], 930, 375, 620], ["plan-quotas", [38, 665, 951, 372], 720, 660, 620]] },
   "packages/session-reader": { kind: "Herdr mod · unofficial", title: ["Session", "Reader"], line: "Search, read and resume your past agent chats.", note: "Needs Memex by nicosuave",
