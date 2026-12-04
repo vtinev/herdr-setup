@@ -74,11 +74,13 @@ export default class SystemLoad extends View {
     cx.timer.every(2000, (cx) => { if (window()?.visible !== false) cx.spawn(tick); });
   }
 
-  // The details open upward from the bar, lined up with its right edge.
+  // The details open upward from the bar, lined up with its right edge. Herdr grows a popup
+  // by the zoom, but not its position, so the position math uses the zoomed size.
   open(e) {
     const b = e.bounds;
     const height = this.data?.gpu ? 384 : 278;
-    const at = b ? { x: Math.max(8, b.x + b.width - WIDTH), y: Math.max(8, b.y - height - 6) } : "pointer";
+    const zoom = Number(settings().zoom) || 1;
+    const at = b ? { x: Math.max(8, b.x + b.width - WIDTH * zoom), y: Math.max(8, b.y - height * zoom - 6) } : "pointer";
     openOverlay({ mod: "system-load", kind: "popup", width: WIDTH, height, at, props: { details: true } });
   }
 
