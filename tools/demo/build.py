@@ -34,7 +34,7 @@ px = lambda n: {"px": n}
 col = lambda i, kids, size=None, **k: {"id": i, "type": "column", "children": kids, **({"size": size} if size else {}), **k}
 row = lambda i, kids, size=None, **k: {"id": i, "type": "row", "children": kids, **({"size": size} if size else {}), **k}
 pane = lambda i, p, size=None: col(i, [block(i + "h", "pane-plus", px(30), pane=p), block(i + "t", "demo-term", which=p)], size)
-side = lambda w: col("sidebar", [block("sp", "project-logos", px(215)), block("ag", "agent-family")], px(w))
+side = lambda w: col("sidebar", [block("br", "project-logos", px(44), part="brand"), block("sp", "project-logos", px(215)), block("ag", "agent-family")], px(w))
 L = {
     "memex": [block("m", "memex")],
     "plan-quotas": [block("q", "plan-quotas")],
@@ -48,7 +48,10 @@ L = {
 }
 (demo / "layouts").mkdir()
 for name, kids in L.items():
-    (demo / f"layouts/demo-{name}.json").write_text(json.dumps({"id": "root", "theme": "amber-phosphor", "type": "column", "background": "canvas", "titlebar": "none", "resizable": False, "children": kids}))
+    lay = {"id": "root", "theme": "amber-phosphor", "type": "column", "background": "canvas", "titlebar": "none", "resizable": False, "children": kids}
+    # The full window is the Amber Phosphor cover, so it shows the layout's glow.
+    if name == "full": lay["options"] = {"phosphor_glow": {"kind": "switch", "label": "Phosphor glow", "default": True, "set": {"on": {"root": {"background": "canvas"}}}}}
+    (demo / f"layouts/demo-{name}.json").write_text(json.dumps(lay))
 (demo / "settings.json").write_text(json.dumps({"zoom": 1.2, "sounds": {"enabled": False}, "font": "Consolas", "ui_font": "Segoe UI", "telemetry": False, "appearance": "dark", "theme": "amber-phosphor"}))
 (demo / "shared.json").write_text(json.dumps({"layout": "demo-full", "workspace.panels": [], "frame.welcomed": True}))
 (demo / "window.json").write_text(json.dumps({"state": "windowed", "bounds": [60, 60, 1280, 800]}))

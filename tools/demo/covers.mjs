@@ -18,7 +18,7 @@ const AGENTS = ["claude", "codex", "antigravity", "kimi"];
 // A card: screenshot, crop [x, y, w, h] on a 2000x1250 screenshot, then left, top, width on the 1600x1000 cover.
 const COVERS = {
   "herdr-app": { kind: "Herdr layout", title: ["Amber", "Phosphor"], line: "A warm, glowing workspace that shows which agent needs you.", foot: "Works with any agent in Herdr",
-    cards: [["full", [0, 0, 2000, 1250], 700, 100, 850], ["full", [0, 0, 418, 290], 672, 520, 400], ["full", [0, 344, 418, 616], 1128, 330, 400]] },
+    cards: [["full", [0, 0, 2000, 1250], 700, 100, 850], ["full", [0, 0, 418, 359], 672, 520, 400], ["full", [0, 413, 418, 616], 1128, 330, 400]] },
   "packages/agent-family": { kind: "Herdr mod", title: ["Agent", "Family"], line: "Every agent, and the helpers it runs, in one live list.", foot: "Works with any agent in Herdr",
     cards: [["agent-family", [1086, 52, 862, 220], 1010, 760, 520], ["agent-family", [56, 56, 826, 860], 740, 90, 640], ["agent-family", [936, 52, 97, 262], 1420, 150, 130]] },
   "packages/project-logos": { kind: "Herdr mod", title: ["Project", "Logos"], line: "Find projects by their own logo, with branch and sync at a glance.",
