@@ -1,6 +1,6 @@
 // Stands in for "herdr" in the demo copies of the mods: sample data, and no command does anything.
-import { theme, props, checking, home, settings, appHome, window as realWindow } from "herdr";
-export { theme, props, checking, home, settings, appHome };
+import { theme, props, checking, home, settings, appHome, layoutOptions, window as realWindow } from "herdr";
+export { theme, props, checking, home, settings, appHome, layoutOptions };
 const A = (key, name) => ({ key, name, icon: `icons/${key}.svg`, tint: false, tile: null, color: null, shell: false, agent: true });
 const claude = A("claude", "Claude Code"), codex = A("codex", "Codex"), agy = A("antigravity", "Antigravity"), kimi = A("kimi", "Kimi Code");
 const DIR = "/home/sam/projects/";

@@ -7,6 +7,7 @@ import { v_flex, h_flex, ScrollHandle } from "gpui-base";
 import { spaces, machines, panes, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout, checking, props } from "herdr";
 import { resolveProjectFavicon } from "./favicon.js";
 import { renderBrand } from "./brand.js";
+import { edge, glowing } from "./glow.js";
 
 // Some themes already have see-through colors (#rrggbbaa); leave those as they are.
 const fade = (color, alpha) => (/^#[0-9a-f]{6}$/i.test(color) ? color + alpha : color);
@@ -477,6 +478,7 @@ export default class SpacesPlus extends View {
       .justify_center()
       .rounded(8)
       .when(on, (el) => el.bg(t.selected))
+      .when(on && glowing(), (el) => el.child(edge("project-logos", t.accent, "left", rowHeight({ tree }))))
       .when(!on, (el) => el.hover((s) => s.bg(t.hover)))
       .when(this.pressed === w.id && this.over !== w.id, (el) => el.opacity(0.5))
       .when(this.pressed !== null && this.over === w.id && this.pressed !== w.id, (el) => el.child(
@@ -529,6 +531,7 @@ export default class SpacesPlus extends View {
           ? h_flex().size(20).rounded(5).bg(t.raised).overflow_hidden().items_center().justify_center().child(image(fav).w(16).h(16).flex_none())
           : h_flex().size(20).rounded(5).bg(fill).items_center().justify_center().text_size(10.5).font_bold().text_color("#ffffff").child(spaceAvatar(w.name))
       )
+      .when(hasDot && glowing(), (el) => el.child(svg("mods/project-logos/glow-dot.svg").absolute().size(28).right(-8.5).bottom(-8.5).text_color(tone(t, w.status))))
       .when(hasDot, (el) => el.child(
         div().absolute().right(2).bottom(2).size(7).rounded(4).border_1().border_color(t.chrome).bg(tone(t, w.status))
       )));

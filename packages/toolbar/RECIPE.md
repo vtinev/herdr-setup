@@ -15,6 +15,7 @@ A tab bar with a Tools menu, and a status bar that counts your agents and shows 
 
 ## How it behaves
 
+- **Phosphor glow:** when the layout has a `phosphor_glow` switch turned on (Amber Phosphor does), the active tab gets a glowing underline and status dots get a halo. Otherwise nothing changes.
 - The status bar counts working, done and blocked agents separately; idle agents count toward the total.
 - Buttons open a tab, or go to the one already open in that space. `Ctrl+Shift+M` opens Session Reader; `Ctrl+Shift+U` opens Quotas.
 - Tabs drag, scroll and close; double-click to rename.

@@ -5,6 +5,7 @@
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout, checking } from "herdr";
+import { edge, glowing } from "./glow.js";
 import { scanLiveSubagents } from "./subagents.js";
 
 // Some themes already have see-through colors (#rrggbbaa); leave those as they are.
@@ -351,6 +352,7 @@ export default class AgentFamily extends View {
             h_flex().size(20).rounded(5).bg(t.raised).items_center().justify_center()
               .child(pic ?? div().text_size(10.5).font_bold().text_color(t.muted).child(String(i + 1)))
           )
+          .when(hasBadge && glowing(), el => el.child(svg("mods/agent-family/glow-dot.svg").absolute().size(28).right(-9.5).bottom(-9.5).text_color(t[a.status] ?? t.accent)))
           .when(hasBadge, el => el.child(
             div().absolute().right(1).bottom(1).size(7).rounded(4).border_1().border_color(t.chrome).bg(t[a.status] ?? t.accent)
           ));
@@ -391,6 +393,7 @@ export default class AgentFamily extends View {
         .border_1()
         .border_color(a.focused ? fade(t.accent, "66") : fade(t.border, "88"))
         .bg(a.focused ? t.selected : fade(t.surface, "80"))
+        .when(a.focused && glowing(), (el) => el.relative().child(edge("agent-family", t.accent, "left", 50)))
         .items_center()
         .gap(8)
         .cursor_pointer()

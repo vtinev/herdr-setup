@@ -6,6 +6,7 @@
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { appHome, home, layout, openOverlay, panes, props, run, theme } from "herdr";
+import { edge, glowing } from "./glow.js";
 import * as fs from "fs/promises";
 
 // Some themes already have see-through colors (#rrggbbaa); leave those as they are.
@@ -115,6 +116,7 @@ export default class PanePlus extends View {
       .when(!background, el => el.bg(p.focused ? t.surface : t.background))
       .when(bottom, el => el.border_t(1))
       .when(!bottom, el => el.border_b(1))
+      .when(p.focused && glowing(), el => el.relative().child(edge("pane-plus", t.accent, "bottom")))
       .border_color(t.border)
       .text_size(12)
       .on_hover((hovered, cx) => { this.hovered = hovered; cx.notify(); })

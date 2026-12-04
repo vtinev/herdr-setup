@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 60" preserveAspectRatio="none">
+  <!-- A soft wide bloom to sit behind text. One color, so the theme paints it. -->
+  <defs><filter id="b" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="9"/></filter></defs>
+  <ellipse cx="100" cy="30" rx="56" ry="8" filter="url(#b)"/>
+</svg>

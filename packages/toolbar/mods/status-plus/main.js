@@ -5,6 +5,7 @@
 import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { spaces, panes, agents, theme, run, window, keys, shared, nextCommand, checking } from "herdr";
+import { dot } from "./glow.js";
 
 // Some themes already have see-through colors (#rrggbbaa); leave those as they are.
 const fade = (color, alpha) => (/^#[0-9a-f]{6}$/i.test(color) ? color + alpha : color);
@@ -121,7 +122,7 @@ export default class StatusPlus extends View {
         h_flex().gap(8).items_center()
           .child(
             h_flex().gap(5).items_center()
-              .child(div().size(6).rounded(3).bg(working > 0 ? t.working : t.dim))
+              .child(working > 0 ? dot("status-plus", t.working, 6) : div().size(6).rounded(3).bg(t.dim))
               .child(`${list.length} ${list.length === 1 ? "agent" : "agents"}`)
           )
           .when(working > 0, el => el.child(div().text_color(t.working).child(`· ${working} working`)))

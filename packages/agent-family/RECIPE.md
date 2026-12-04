@@ -14,6 +14,7 @@ Every coding agent in one live list, grouped by project. See who is working, who
 
 ## How it behaves
 
+- **Phosphor glow:** when the layout has a `phosphor_glow` switch turned on (Amber Phosphor does), the focused agent gets a glowing bar and status dots on the folded rail get a halo. Otherwise nothing changes.
 - Working spins, blocked says **Needs you**, done has a dot, idle is quiet.
 - Click a card to open its pane. The sort menu chooses priority or project order.
 - Looks for helpers every 3.5 seconds when work is active and the window is focused.
