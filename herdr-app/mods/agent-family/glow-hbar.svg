@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 24" preserveAspectRatio="none">
-  <!-- A glowing horizontal line: a bright core with a soft halo. One color, so the theme paints it. -->
-  <defs><filter id="b" x="-10%" y="-100%" width="120%" height="300%"><feGaussianBlur stdDeviation="4"/></filter></defs>
-  <rect x="14" y="10" width="172" height="4" rx="2" filter="url(#b)" opacity="0.9"/>
-  <rect x="14" y="11" width="172" height="2" rx="1"/>
+  <!-- A glowing horizontal line: a thin core with a faint halo. One color, so the theme paints it. -->
+  <defs><filter id="b" x="-10%" y="-100%" width="120%" height="300%"><feGaussianBlur stdDeviation="2.5"/></filter></defs>
+  <rect x="18" y="10.5" width="164" height="3" rx="1.5" filter="url(#b)" opacity="0.5"/>
+  <rect x="18" y="11.25" width="164" height="1.5" rx="0.75"/>
 </svg>

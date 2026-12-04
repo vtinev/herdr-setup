@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
   <!-- A soft halo for a status dot. One color, so the theme paints it. -->
-  <defs><filter id="b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="11"/></filter></defs>
-  <circle cx="50" cy="50" r="17" filter="url(#b)"/>
+  <defs><filter id="b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter></defs>
+  <circle cx="50" cy="50" r="15" filter="url(#b)" opacity="0.6"/>
 </svg>

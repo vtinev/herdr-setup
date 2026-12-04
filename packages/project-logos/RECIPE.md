@@ -15,7 +15,7 @@ Find your projects by their own logo. The sidebar picks up each project's websit
 
 ## How it behaves
 
-- **Phosphor glow:** when the layout has a `phosphor_glow` switch turned on (Amber Phosphor does), the selected space gets a glowing bar, rail status dots get a halo, and the optional top bar shows the logo as a glowing outline. Otherwise nothing changes.
+- **Phosphor glow:** when the layout has a `phosphor_glow` switch turned on (Amber Phosphor does), the selected space gets a glowing bar, rail status dots get a halo, and the optional top bar's logo gets a faint halo. Otherwise nothing changes.
 - Click to select; drag to reorder; `+` adds a space; right-click opens Herdr's menu.
 - Dots show agent status: working, blocked or done. Idle has no highlight.
 - Checks for new spaces every 250ms while visible and machine details every 15 seconds.

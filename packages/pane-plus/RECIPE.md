@@ -14,7 +14,6 @@ A slim bar on every pane that shows which agent it is, its folder, its Git branc
 
 ## How it behaves
 
-- **Phosphor glow:** when the layout has a `phosphor_glow` switch turned on (Amber Phosphor does), the focused pane's header gets a glowing line along its edge. Otherwise nothing changes.
 - Working spins, blocked says **Needs you**, done has a dot, idle has no mark.
 - The bar matches the color of a full-screen program such as Vim, if the layout allows it.
 - Click the bar to focus its pane. **Live** scrolls to the bottom.

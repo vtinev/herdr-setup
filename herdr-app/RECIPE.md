@@ -26,7 +26,7 @@ Left to right across a `titlebar: "none"` frame on `#0f0e0c` canvas:
 - **Options (Herdr 0.1.19+):** Settings > Look has these controls. They change only the layout's look, never what a mod does:
   - **Pane gaps** (Off, 4, 8, 12): space around and between panes.
   - **Round pane corners.**
-  - **Phosphor glow** (on by default): real halos, drawn with blurred one-color images that take the theme's color. The logo glows, the name "Herdr" has a soft bloom, and glowing lines mark the selected space, the focused agent, the active tab and the focused pane's header. Status dots glow too. The layout also adds a warm light around the panes and a 2px line on the focused pane.
+  - **Phosphor glow** (on by default): soft halos, drawn with blurred one-color images that take the theme's color. The logo has a faint halo, and thin glowing lines mark the selected space, the focused agent and the active tab. Status dots glow too. The pane border turns amber and the focused pane gets a 2px line. Herdr can't blur a pane border, so the border itself doesn't glow.
   - Each mod checks the switch itself with `layoutOptions().phosphor_glow`. Any layout can turn the glow on by adding a switch with that name; without it the mods look normal.
   - **Pane borders** and **Highlight the focused pane.**
   - **Pane header:** always shown, or only on hover.

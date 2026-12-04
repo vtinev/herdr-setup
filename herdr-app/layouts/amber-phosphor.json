@@ -87,19 +87,10 @@
     "phosphor_glow": {
       "kind": "switch",
       "label": "Phosphor glow",
-      "description": "A warm amber light around the panes, like an old phosphor screen. Pane edges glow softly and the focused pane gets a brighter line.",
+      "description": "Soft amber halos on the logo, the selected space and agent, the active tab and status dots. The pane border turns amber and the focused pane gets a brighter line.",
       "default": true,
       "set": {
         "on": {
-          "root": {
-            "background": {
-              "gradient": [
-                "#5a3a10",
-                "#0f0e0c"
-              ],
-              "angle": 155
-            }
-          },
           "main": {
             "content": {
               "pane": {

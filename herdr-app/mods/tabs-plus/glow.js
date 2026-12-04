@@ -10,7 +10,7 @@ export const glowing = () => layoutOptions()?.phosphor_glow === true;
 export function dot(mod, color, size) {
   const core = div().size(size).rounded(size / 2).bg(color);
   if (!glowing()) return core;
-  const h = size * 4;
+  const h = size * 3;
   return div().relative().size(size).flex_none()
     .child(svg(`mods/${mod}/glow-dot.svg`).absolute().size(h).left(-(h - size) / 2).top(-(h - size) / 2).text_color(color))
     .child(core.absolute().left(0).top(0));
@@ -25,5 +25,3 @@ export function edge(mod, color, side, height = 44) {
   return svg(`mods/${mod}/glow-hbar.svg`).absolute().left(0).right(0).bottom(-11).h(24).w_full().text_color(color);
 }
 
-/** A soft bloom behind something w x h px, placed first in its relative parent. */
-export const bloom = (mod, color, w, h) => svg(`mods/${mod}/glow-blob.svg`).absolute().left(-w / 4).top(-h / 2).w(w * 1.5).h(h * 2).opacity(0.45).text_color(color);

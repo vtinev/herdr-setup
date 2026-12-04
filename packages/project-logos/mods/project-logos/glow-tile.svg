@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- A soft halo behind a square logo. One color, so the theme paints it. -->
+  <defs><filter id="b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter></defs>
+  <rect x="26" y="26" width="48" height="48" rx="12" filter="url(#b)" opacity="0.55"/>
+</svg>
