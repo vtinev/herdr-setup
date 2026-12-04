@@ -41,16 +41,16 @@ const SESSIONS = [sess("1", "claude", "api-gateway", 18, "Make refresh-token rot
 const TURNS = [{ role: "user", text: "Track refresh-token families, so a replayed token signs out that whole family. Allow a 5 second grace window for network retries." },
   { role: "assistant", text: "## Plan\n\n- Store each token family in Redis under `rt:family:{id}`.\n- Reuse the same child token for retries within **5 seconds**.\n- Revoke the family when an older token comes back.\n\n```ts\nexport async function rotate(jti: string, familyId: string) {\n  const state = await redis.evalsha(ROTATE_SHA, 1, familyId, jti);\n  if (state.status === \"REPLAY\") {\n    await revokeFamily(familyId);\n    throw new TokenReplayError(familyId);\n  }\n  return issueChildPair(familyId, state.generation + 1);\n}\n```" },
   { role: "user", text: "Looks right. Add tests for the grace window." }];
-const win = (label, used, h) => ({ label, used, remaining: 100 - used, resets_at: soon(h) });
+const win = (label, used, h, minutes = null) => ({ label, used, remaining: 100 - used, resets_at: soon(h), minutes });
 const prov = (id, name, plan, windows, stats, note, tint = false) => ({ id, name, icon: `icons/${id}.svg`, tint, plan, windows, stats, note, error: null });
 const st = (label, value) => ({ label, value });
 export async function exec(cmd, args = [], opts = {}) {
   const all = args.join(" ");
   if (all.includes('"providers"')) return out({ ts: Math.floor(Date.now() / 1000), providers: [
-    prov("claude", "Claude Code", "Max", [win("5-Hour Window", 22, 3.3), win("7-Day Window", 36, 105), win("7-Day Opus", 72, 105)], [], null),
-    prov("codex", "Codex", "Pro", [win("5-Hour Window", 12, 4.7), win("7-Day Window", 88, 62)], [], null),
+    prov("claude", "Claude Code", "Max", [win("5-Hour Window", 22, 3.3, 300), win("7-Day Window", 36, 105, 10080), win("7-Day Opus", 72, 105, 10080)], [], null),
+    prov("codex", "Codex", "Pro", [win("5-Hour Window", 12, 4.7, 300), win("7-Day Window", 88, 62, 10080)], [], null),
     prov("copilot", "Copilot", "Individual", [win("Premium requests", 41, 300), win("Chat", 8, 300)], [], null, true),
-    prov("antigravity", "Antigravity", null, [win("Gemini 7-Day", 54, 109), win("Gemini 5-Hour", 18, 2.2)], [], null),
+    prov("antigravity", "Antigravity", null, [win("Gemini 7-Day", 24, 109, 10080), win("Gemini 5-Hour", 18, 2.2, 300)], [], null),
     prov("grok", "Grok", null, [win("Credits", 33, 90)], [], null, true),
     prov("opencode", "OpenCode", null, [], [st("24h Tokens", "418,920"), st("7d Tokens", "2,104,550"), st("7d Cost", "$3.12")], "Counted on this machine. OpenCode limits depend on the provider you use in it.", true)] });
   if (all.includes("subagents")) return out([

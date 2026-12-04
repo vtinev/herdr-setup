@@ -14,6 +14,7 @@ Left to right across a `titlebar: "none"` frame on `#0f0e0c` canvas:
   - **Brand bar (`46px`):** Herdr mark, search button (`picker`), and sidebar collapse button (`workspace-chrome`).
   - **Spaces (`project-logos`, weight `1`, min `90px`):** Project spaces grouped by machine, using each repository's discovered `favicon.{svg,png,webp,ico}` as its `20px` avatar (falling back to tinted initial tiles), git branch, ahead/behind counts, and nested git worktrees.
   - **Agents (`agent-family`, weight `1`, min `90px`):** Two-line agent cards grouped by space (`#352e25` when focused, `#e5a445` working accent), displaying live conversation titles above the agent program name, plus indented subagent rows showing active Herdr sub-terminals and in-process Claude Code / Antigravity subagents with model badges (`haiku`, `sonnet`, `opus`, `flash`, `pro`) and live tool summaries.
+  - **Plan limits (`plan-quotas` with `{ "role": "side" }`, `104px`):** The three agents closest to a limit, with the most urgent forecast. Hidden by the **Plan limits in sidebar** option.
   - **Footer (`69px`):** Settings (with update-ready dot) and Add Machine (`workspace-chrome` with `{ "footer": true }`).
 - **Main workspace column:**
   - **Tab bar (`tabs-plus`, `42px` on `#141210`):** Draggable/scrollable `29px` tab pills following live agent titles, `+` (`new-menu`), **Tools** dropdown button (`#tools-dropdown` opening `tools-menu`), **Files** and **Changes** toggles, and vector window controls on Windows/Linux.
@@ -29,7 +30,7 @@ Left to right across a `titlebar: "none"` frame on `#0f0e0c` canvas:
 - **Subagent tracking (`agent-family`):** Polls every `4s` while the window is visible (skipping during `checking()`), tailing recent `~/.claude/projects/*/*/subagents/agent-*.meta.json` and `~/.gemini/antigravity-cli/brain/*/.system_generated/logs/transcript.jsonl` entries on the active machine to surface live subagent roles, model tiers, and current tool calls.
 - **Tools dropdown (`tools-menu`):** Clicking **Tools** opens a `240px` popup listing **Session Reader**, **Plan Quotas**, plus **Skillshare** (automatically shown when a `#skillshare-panel` node exists in the active layout) and **Insights** (shown when `shared("tools-menu.insights")` is `true`). Clicking an item focuses its existing tab in the active space or opens a new mod tab.
 - **Session Reader for Memex (`memex`):** Unofficial. Three-column GPUI browser (`205px` agent/project filter rail, `330px` session/BM25 search list with `/` hotkey, full-height `TextView.markdown` selectable transcript reader with expandable long turns) plus 1-click **Resume** and cross-agent session transfer (`claude`, `codex`, `antigravity`, `kimi`).
-- **Plan Quotas (`plan-quotas`):** Full-tab dashboard (`Ctrl+Shift+U` or Command Palette) with a card for every installed or running agent: limit bars and reset timers where the agent shares them, else token counts, else a plain note.
+- **Plan Quotas (`plan-quotas`):** Full-tab dashboard (`Ctrl+Shift+U` or Command Palette) with a card for every installed or running agent: limit bars, reset timers and a forecast where the agent shares them, else token counts, else a plain note. A `104px` sidebar block (`props: { role: "side" }`, id `quotas`, above the footer) shows the three tightest limits; the layout option **Plan limits in sidebar** (`quota_box`, on by default) hides it.
 - **Windows close behavior (`tabs-plus`):** On Windows, clicking the title-bar `×` minimizes Herdr to the taskbar by default (`shared("tabs-plus.closeMinimizes") ?? true`); set `"tabs-plus.closeMinimizes": false` in `shared.json` for standard window close.
 
 - **Open Outside (`open-outside`):** Ctrl-click a path in a terminal to open it in its normal app or your editor. `Ctrl+Shift+G`, or the button on a hovered pane header, opens the project.
@@ -47,7 +48,7 @@ Left to right across a `titlebar: "none"` frame on `#0f0e0c` canvas:
   - `mods/status-plus` (`main.js`, `mod.json`) — calls `spaces()`, `panes()`, `agents()`, `keys()`, `shared()`, `nextCommand()`, `run()`.
   - `mods/tools-menu` (`main.js`, `mod.json`, `tools.svg`) — popup overlay opened by `tabs-plus`; calls `spaces()`, `panes()`, `layout()`, `run()`, `closeOverlay()`.
   - `mods/memex` (`main.js`, `mod.json`, `memex.svg`) — invokes the `memex` CLI (`shared("memex.bin") || "memex"`) via `exec()` and renders turns with `TextView.markdown`.
-  - `mods/plan-quotas` (`main.js`, `quotas.js`, `mod.json`, `quotas.svg`) — runs an inline `python3` collector via `exec()`; `packages/plan-quotas/RECIPE.md` lists each login it reads and where it goes; opens provider pages with `cx.open_url()`.
+  - `mods/plan-quotas` (`main.js`, `quotas.js`, `side.js`, `mod.json`, `quotas.svg`) — runs an inline `python3` collector via `exec()`; `packages/plan-quotas/RECIPE.md` lists each login it reads and where it goes; opens provider pages with `cx.open_url()`.
 - **Keys:** `keys.json` (`ctrl-shift-m` → `status-plus.memex`, `ctrl-shift-u` → `status-plus.quotas`, `ctrl-shift-g` → `mod.open:open-outside`).
 - **Themes:** `themes/amber-phosphor.json`, `themes/amber-phosphor-night.json`.
 

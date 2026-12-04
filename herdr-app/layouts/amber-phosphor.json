@@ -84,6 +84,19 @@
           }
         }
       }
+    },
+    "quota_box": {
+      "kind": "switch",
+      "label": "Plan limits in sidebar",
+      "description": "The agents closest to a limit, above the sidebar footer. Click it to open Plan Quotas.",
+      "default": true,
+      "set": {
+        "off": {
+          "quotas": {
+            "hidden": true
+          }
+        }
+      }
     }
   },
   "type": "row",
@@ -130,6 +143,19 @@
               "min": 90
             }
           ]
+        },
+        {
+          "id": "quotas",
+          "type": "block",
+          "content": {
+            "mod": "plan-quotas",
+            "props": {
+              "role": "side"
+            }
+          },
+          "size": {
+            "px": 104
+          }
         },
         {
           "id": "sidebar-footer",

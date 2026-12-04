@@ -38,6 +38,7 @@ side = lambda w: col("sidebar", [block("sp", "project-logos", px(215)), block("a
 L = {
     "memex": [block("m", "memex")],
     "plan-quotas": [block("q", "plan-quotas")],
+    "plan-quotas-side": [row("r", [col("sidebar", [block("ag", "agent-family"), block("qs", "plan-quotas", px(104), role="side")], px(268), background="chrome"), pane("x", "pt1")])],
     "agent-family": [row("r", [block("a", "agent-family", px(380)), block("b", "agent-family", px(44), rail=True), col("c", [block("s", "agent-family", px(112), sortMenu=True), pane("x", "pt1")])], padding=24, gap=24)],
     "project-logos": [row("r", [block("a", "project-logos", px(380)), block("b", "project-logos", px(44), rail=True), pane("x", "pt1")], padding=24, gap=24)],
     "pane-plus": [row("r", [pane("x", "pt1"), col("c", [pane("y", "pt2"), pane("z", "pt3")], gap=12)], padding=24, gap=12)],

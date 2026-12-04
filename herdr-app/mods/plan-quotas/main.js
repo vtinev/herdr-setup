@@ -1,8 +1,12 @@
-// Standalone Herdr Plan Quotas & Token Usage dashboard tab/pane.
+// Plan Quotas: the dashboard tab, or with props { role: "side" } the small sidebar box (side.js).
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { theme, window, checking } from "herdr";
-import { collectPlanQuotas, renderQuotasGrid, targetQuotaMachine } from "./quotas.js";
+import { theme, window, checking, props } from "herdr";
+import { collectPlanQuotas, renderQuotasGrid, targetQuotaMachine, forecastsOn, setForecasts } from "./quotas.js";
+import { renderSide } from "./side.js";
+
+// A reading this recent, made by the other view, is reused instead of asking the agents again.
+const REUSE = 55;
 
 function agoLabel(tsSec) {
   if (!tsSec) return "";
@@ -16,23 +20,24 @@ export default class PlanQuotasView extends View {
   init(_props, cx) {
     this.state = { loading: false, data: null, machine: null, error: null };
     this.wasVisible = true;
+    this.side = props()?.role === "side";
     if (checking()) return;
-    this.refresh(cx);
+    this.refresh(cx, REUSE);
     cx.timer.every(60000, cx => {
       if (window()?.visible === false) {
         this.wasVisible = false;
         return;
       }
-      this.refresh(cx);
+      this.refresh(cx, REUSE);
     });
   }
 
-  refresh(cx) {
+  refresh(cx, maxAge = 0) {
     if (this.state.loading) return;
     this.state = { ...this.state, loading: true, error: null };
     cx.spawn(async cx => {
       try {
-        const res = await collectPlanQuotas();
+        const res = await collectPlanQuotas(maxAge);
         this.state = { loading: false, data: res.data, machine: res.machine, error: null };
       } catch (e) {
         this.state = { ...this.state, loading: false, error: String(e?.message ?? e) };
@@ -45,9 +50,11 @@ export default class PlanQuotasView extends View {
   render(cx) {
     if (!checking() && window()?.visible !== false && !this.wasVisible) {
       this.wasVisible = true;
-      this.refresh(cx);
+      this.refresh(cx, REUSE);
     }
     const t = theme();
+    if (this.side) return renderSide(this.state, t);
+    const fcOn = forecastsOn();
     const mach = this.state.machine ?? targetQuotaMachine() ?? "local";
     const updated = agoLabel(this.state.data?.ts);
 
@@ -76,6 +83,15 @@ export default class PlanQuotasView extends View {
           .child(
             h_flex().items_center().gap(8)
               .when(Boolean(updated), el => el.child(div().text_size(11).text_color(t.dim).child(updated)))
+              .child(
+                h_flex().id("quotas-forecast").h(28).px(10).gap(6).items_center().rounded(6).cursor_pointer()
+                  .bg(t.surface).border_1().border_color(fcOn ? t.accent : t.border).text_size(12).text_color(fcOn ? t.foreground : t.dim)
+                  .hover(s => s.bg(t.hover))
+                  .tooltip(fcOn ? "Hide where each limit is heading" : "Show where each limit is heading at your current pace")
+                  .on_click(() => setForecasts(!fcOn))
+                  .child(div().size(7).rounded(4).bg(fcOn ? t.accent : t.raised))
+                  .child("Forecast")
+              )
               .child(
                 h_flex().id("quotas-refresh").h(28).px(10).gap(6).items_center().rounded(6).cursor_pointer()
                   .bg(t.surface).border_1().border_color(t.border).text_size(12).text_color(t.foreground)

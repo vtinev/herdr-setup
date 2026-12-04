@@ -17,7 +17,7 @@ Open-source **Amber Phosphor** layout, themes, and 9 native GPUI workspace mods 
 | **`open-outside`** | [`herdr-app/mods/open-outside/`](herdr-app/mods/open-outside) | Ctrl-click a path: images, PDFs and media open in their normal app, code in VS Code or Zed at the right line. `Ctrl+Shift+G` opens the project in your editor. |
 | **`status-plus`** | [`herdr-app/mods/status-plus/`](herdr-app/mods/status-plus) | Status bar with live `working`/`done`/`needs you` breakdowns, active subagent count, 1-click **Sessions** & **Quotas** pills, and `Ctrl+Shift+M` / `Ctrl+Shift+U` hotkeys. |
 | **Session Reader for Memex** (`memex`) | [`herdr-app/mods/memex/`](herdr-app/mods/memex) | Unofficial native GPUI browser for nicosuave's [`memex`](https://github.com/nicosuave/memex): cross-agent BM25 search (`/` to focus), formatted selectable Markdown turns (`TextView.markdown`), expandable long turns, and 1-click session resume/transfer. |
-| **`plan-quotas`** | [`herdr-app/mods/plan-quotas/`](herdr-app/mods/plan-quotas) | A card for every agent Herdr supports that you have installed, with limits and reset times where the agent shares them. |
+| **`plan-quotas`** | [`herdr-app/mods/plan-quotas/`](herdr-app/mods/plan-quotas) | A card for every agent Herdr supports that you have installed, with limits, reset times and a forecast where the agent shares them. A small sidebar box keeps the tightest limits in view. |
 | **Local Coder (WSL / LM Studio)** | [`wsl/`](wsl) | Optional OpenCode wrapper (`local-coder`) that automatically swaps/loads a configured local LM Studio model before launching OpenCode. |
 
 Full architectural specification and agent build recipe: [`herdr-app/RECIPE.md`](herdr-app/RECIPE.md).
@@ -35,7 +35,7 @@ Each folder installs on its own. Click a picture for its details and full screen
 </tr>
 <tr>
 <td width="50%" valign="top"><a href="packages/pane-plus"><img src="packages/pane-plus/preview.png" alt="Pane Plus"></a><br><strong><a href="packages/pane-plus">Pane Plus</a></strong><br>A slim bar on every pane that shows which agent it is, its folder, its Git branch and whether it needs you. Scrolled up? One click on Live takes you back to the newest line.</td>
-<td width="50%" valign="top"><a href="packages/plan-quotas"><img src="packages/plan-quotas/preview.png" alt="Plan Quotas"></a><br><strong><a href="packages/plan-quotas">Plan Quotas</a></strong><br>Check your coding plan limits before you hit them. Every agent you use in Herdr gets a card with what is left and when it resets, wherever the agent shares it.</td>
+<td width="50%" valign="top"><a href="packages/plan-quotas"><img src="packages/plan-quotas/preview.png" alt="Plan Quotas"></a><br><strong><a href="packages/plan-quotas">Plan Quotas</a></strong><br>Check your coding plan limits before you hit them. Every agent you use in Herdr gets a card with what is left, when it resets, and whether it will last at your current pace. A small box in the sidebar keeps the tightest limits in view.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><a href="packages/session-reader"><img src="packages/session-reader/preview.png" alt="Session Reader for Memex"></a><br><strong><a href="packages/session-reader">Session Reader for Memex</a></strong><br>Search, read and resume past chats from your coding agents, or continue one in a different agent. Filters on the left, chats in the middle, the full conversation on the right. <em>Unofficial. Needs <a href="https://github.com/nicosuave/memex">Memex by nicosuave</a>, not affiliated with it.</em></td>
