@@ -14,6 +14,7 @@ PACKAGES = {
     "project-logos": ["project-logos"],
     "pane-plus": ["pane-plus"],
     "open-outside": ["open-outside"],
+    "system-load": ["system-load"],
     "toolbar": ["tabs-plus", "tools-menu", "status-plus", "memex", "plan-quotas"],
 }
 

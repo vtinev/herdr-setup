@@ -32,6 +32,7 @@ Left to right across a `titlebar: "none"` frame on `#0f0e0c` canvas:
   - **Pane header:** always shown, or only on hover.
   - **Terminal spacing** (Tight, Normal, Roomy): space between the terminal text and the pane's edge.
   - **Status bar.**
+  - **System load** (on by default): CPU, GPU and RAM use at the right of the bottom bar.
 - **Pane headers** match the color of full-screen programs such as Vim.
 - **Agent statuses:** `working` spins an `#e5a445` indicator (`900ms`), `blocked` highlights in `#e78284`, `done` lights a `#a6d189` badge until viewed, and `idle` rests in `#838ba7`.
 - **Subagent tracking (`agent-family`):** Polls every `4s` while the window is visible (skipping during `checking()`), tailing recent `~/.claude/projects/*/*/subagents/agent-*.meta.json` and `~/.gemini/antigravity-cli/brain/*/.system_generated/logs/transcript.jsonl` entries on the active machine to surface live subagent roles, model tiers, and current tool calls.
@@ -56,6 +57,7 @@ Left to right across a `titlebar: "none"` frame on `#0f0e0c` canvas:
   - `mods/tools-menu` (`main.js`, `mod.json`, `tools.svg`) — popup overlay opened by `tabs-plus`; calls `spaces()`, `panes()`, `layout()`, `run()`, `closeOverlay()`.
   - `mods/memex` (`main.js`, `mod.json`, `memex.svg`) — invokes the `memex` CLI (`shared("memex.bin") || "memex"`) via `exec()` and renders turns with `TextView.markdown`.
   - `mods/plan-quotas` (`main.js`, `quotas.js`, `side.js`, `mod.json`, `quotas.svg`) — runs an inline `python3` collector via `exec()`; `packages/plan-quotas/RECIPE.md` lists each login it reads and where it goes; opens provider pages with `cx.open_url()`.
+  - `mods/system-load` (`main.js`, `mod.json`, `sampler.ps1`, `sampler.sh`) — runs a small helper via `exec()` that writes CPU, GPU and RAM use to `~/.cache/herdr-system-load/now.json`; calls `readTextFile()`, `openOverlay()`; `packages/system-load/RECIPE.md` lists what it runs.
 - **Keys:** `keys.json` (`ctrl-shift-m` → `status-plus.memex`, `ctrl-shift-u` → `status-plus.quotas`, `ctrl-shift-g` → `mod.open:open-outside`).
 - **Themes:** `themes/amber-phosphor.json`, `themes/amber-phosphor-night.json`.
 
@@ -67,7 +69,7 @@ Left to right across a `titlebar: "none"` frame on `#0f0e0c` canvas:
 
 ## Done when
 
-1. `herdr-app check` exits `0` for `project-logos`, `agent-family`, `tabs-plus`, `pane-plus`, `open-outside`, `status-plus`, `tools-menu`, `memex`, and `plan-quotas`.
+1. `herdr-app check` exits `0` for `project-logos`, `agent-family`, `tabs-plus`, `pane-plus`, `open-outside`, `status-plus`, `tools-menu`, `memex`, `plan-quotas`, and `system-load`.
 2. Switching to `amber-phosphor` (`herdr-app do layout.switch --name amber-phosphor`) renders the warm `#181613` / `#e5a445` workspace with zero `*.error` files.
 3. Project spaces with a repo favicon render that favicon in `project-logos`; active Claude/Antigravity subagents appear indented under their space in `agent-family`.
 4. Clicking **Tools** in `tabs-plus` opens `tools-menu` and launches or focuses **Session Reader** and **Plan Quotas** tabs cleanly.

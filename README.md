@@ -2,7 +2,7 @@
 
 ![Amber Phosphor Preview](herdr-app/preview.png)
 
-Open-source **Amber Phosphor** layout, themes, and 9 native GPUI workspace mods for [Herdr Desktop](https://herdr.dev) across **macOS, Linux, and Windows (+ WSL)**.
+Open-source **Amber Phosphor** layout, themes, and 10 native GPUI workspace mods for [Herdr Desktop](https://herdr.dev) across **macOS, Linux, and Windows (+ WSL)**.
 
 ## What's Included
 
@@ -18,6 +18,7 @@ Open-source **Amber Phosphor** layout, themes, and 9 native GPUI workspace mods 
 | **`status-plus`** | [`herdr-app/mods/status-plus/`](herdr-app/mods/status-plus) | Status bar with live `working`/`done`/`needs you` breakdowns, active subagent count, 1-click **Sessions** & **Quotas** pills, and `Ctrl+Shift+M` / `Ctrl+Shift+U` hotkeys. |
 | **Session Reader for Memex** (`memex`) | [`herdr-app/mods/memex/`](herdr-app/mods/memex) | Unofficial native GPUI browser for nicosuave's [`memex`](https://github.com/nicosuave/memex): cross-agent BM25 search (`/` to focus), formatted selectable Markdown turns (`TextView.markdown`), expandable long turns, and 1-click session resume/transfer. |
 | **`plan-quotas`** | [`herdr-app/mods/plan-quotas/`](herdr-app/mods/plan-quotas) | A card for every agent Herdr supports that you have installed, with limits, reset times and a forecast where the agent shares them. A small sidebar box keeps the tightest limits in view. |
+| **`system-load`** | [`herdr-app/mods/system-load/`](herdr-app/mods/system-load) | CPU, GPU and RAM use with small live graphs at the right of the bottom bar. Click it for a panel with 2-minute graphs, per-thread load, GPU memory, temperature and power. Windows and Linux. |
 | **Local Coder (WSL / LM Studio)** | [`wsl/`](wsl) | Optional OpenCode wrapper (`local-coder`) that automatically swaps/loads a configured local LM Studio model before launching OpenCode. |
 
 Full architectural specification and agent build recipe: [`herdr-app/RECIPE.md`](herdr-app/RECIPE.md).
@@ -43,7 +44,7 @@ Each folder installs on its own. Click a picture for its details and full screen
 </tr>
 <tr>
 <td width="50%" valign="top"><a href="packages/open-outside"><img src="packages/open-outside/preview.png" alt="Open Outside"></a><br><strong><a href="packages/open-outside">Open Outside</a></strong><br>Ctrl-click any file path your agent prints and it opens where you want it: images, PDFs and videos in their normal app, code in VS Code or Zed at the right line. One shortcut opens the whole project in your editor. For Windows, WSL, macOS and Linux.</td>
-<td width="50%" valign="top"></td>
+<td width="50%" valign="top"><a href="packages/system-load"><img src="packages/system-load/preview.png" alt="System Load"></a><br><strong><a href="packages/system-load">System Load</a></strong><br>See how hard your computer is working, right in the bottom bar. CPU, GPU and RAM each get a percentage and a small live graph. Click it and a panel opens upward with all the details. For Windows and Linux.</td>
 </tr>
 </table>
 

@@ -9,7 +9,7 @@ const [shots, icons, out] = process.argv.slice(2);
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? "playwright-core");
 const uri = (f, type) => `data:${type};base64,${readFileSync(f).toString("base64")}`;
-const shot = Object.fromEntries(["full", "memex", "plan-quotas", "plan-quotas-side", "agent-family", "project-logos", "pane-plus", "open-outside", "toolbar"].map(n => [n, uri(join(shots, `${n}.png`), "image/png")]));
+const shot = Object.fromEntries(["full", "memex", "plan-quotas", "plan-quotas-side", "agent-family", "project-logos", "pane-plus", "open-outside", "toolbar", "system-load"].map(n => [n, uri(join(shots, `${n}.png`), "image/png")]));
 // Real windows showing made-up files.
 for (const n of ["code", "photo"]) shot[n] = uri(join(repo, "tools/demo/windows", `${n}.png`), "image/png");
 const logo = n => existsSync(join(icons, `${n}.svg`)) ? uri(join(icons, `${n}.svg`), "image/svg+xml") : null;
@@ -32,6 +32,10 @@ const COVERS = {
     labels: [["VS Code, line 23", 690, 900], ["Photos, full quality", 1126, 900]] },
   "packages/plan-quotas": { kind: "Herdr mod", title: ["Plan", "Quotas"], line: "Check your coding plan limits before you hit them.", foot: "Every agent, with a forecast",
     cards: [["plan-quotas", [38, 151, 951, 491], 690, 70, 650], ["plan-quotas", [1011, 151, 951, 365], 930, 390, 620], ["plan-quotas-side", [16, 1122, 520, 128], 760, 730, 480]] },
+  "packages/system-load": { kind: "Herdr mod", title: ["System", "Load"], line: "See how hard your computer is working, right in the bottom bar.", foot: "CPU, GPU and RAM, live",
+    cards: [["system-load", [1100, 57, 843, 936], 960, 50, 540], ["system-load", [395, 1127, 655, 70], 690, 740, 860]],
+    arrows: ["M1400 732V660"], pills: [["Click", 1400, 688]],
+    labels: [["<b>Bottom bar</b> live load at a glance", 690, 680]] },
   "packages/session-reader": { kind: "Herdr mod · unofficial", title: ["Session", "Reader"], line: "Search, read and resume your past agent chats.", note: "Needs Memex by nicosuave",
     cards: [["memex", [922, 82, 1078, 1030], 860, 80, 690], ["memex", [354, 142, 562, 774], 690, 330, 420], ["memex", [6, 90, 340, 312], 1240, 660, 300]] },
   "packages/toolbar": { kind: "Herdr mods", title: ["Tabs, Tools", "& Status"], line: "See what your agents do, open your tools, and know who needs you.", small: true, foot: "Works with any agent in Herdr",

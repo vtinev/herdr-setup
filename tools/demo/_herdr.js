@@ -31,7 +31,15 @@ const SHARED = { "agents-plus.activeSubs": 3, "agents.sort": "grouped", "space.c
   "space.avatars": Object.fromEntries(SPACES.map(s => [s.id, { path: FAV[s.name] ? `favicons/${FAV[s.name]}.svg` : null, glyph: s.name[0].toUpperCase() }])) };
 export const shared = k => SHARED[k];
 // The demo never edits layouts or files.
-export const layouts = () => [], readTextFile = async () => null, writeTextFile = async () => null;
+// Made-up System Load readings, so the demo doesn't show the real machine.
+const wave = (n, base, amp, seed) => Array.from({ length: n }, (_, i) => Math.round(Math.max(1, Math.min(99, base + amp * Math.sin(i / 4 + seed) + amp * 0.6 * Math.sin(i / 1.7 + seed * 2))) * 10) / 10);
+const LOAD = () => ({ at: Date.now(), every: 2,
+  cpu: { name: "AMD Ryzen 7 7800X3D 8-Core Processor", cores: 8, threads: 16, load: 23, mhz: 4850, perCore: wave(16, 22, 14, 1) },
+  ram: { used: 26.4 * 2 ** 30, total: 64 * 2 ** 30, committed: 35.2 * 2 ** 30, commitLimit: 81 * 2 ** 30 },
+  gpu: { name: "NVIDIA GeForce RTX 4090", load: 41, memUsed: 9.8 * 2 ** 30, memTotal: 24 * 2 ** 30, temp: 54, power: 182, powerLimit: 450 },
+  history: { cpu: wave(60, 20, 9, 0.3), gpu: wave(60, 38, 16, 2.1), ram: wave(60, 41, 1.5, 4) } });
+export const layouts = () => [], writeTextFile = async () => null;
+export const readTextFile = async (path) => (/herdr-system-load.now\.json$/.test(path) ? JSON.stringify(LOAD()) : null);
 export const run = () => null, setShared = () => null, setAgentOrder = () => null, notify = () => null, openOverlay = () => null, closeOverlay = () => null;
 export const nextCommand = () => new Promise(() => {});
 export const watchFolder = () => new Promise(() => {});

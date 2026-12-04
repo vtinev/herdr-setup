@@ -222,7 +222,20 @@
       "default": true,
       "set": {
         "off": {
-          "status": {
+          "status-row": {
+            "hidden": true
+          }
+        }
+      }
+    },
+    "system_load": {
+      "kind": "switch",
+      "label": "System load",
+      "description": "CPU, GPU and RAM use with small graphs, at the right of the bottom bar. Click it for details.",
+      "default": true,
+      "set": {
+        "off": {
+          "system-load": {
             "hidden": true
           }
         }
@@ -395,14 +408,30 @@
           "gap": 8
         },
         {
-          "id": "status",
-          "type": "block",
-          "content": {
-            "mod": "status-plus"
-          },
+          "id": "status-row",
+          "type": "row",
           "size": {
             "px": 28
-          }
+          },
+          "children": [
+            {
+              "id": "status",
+              "type": "block",
+              "content": {
+                "mod": "status-plus"
+              }
+            },
+            {
+              "id": "system-load",
+              "type": "block",
+              "content": {
+                "mod": "system-load"
+              },
+              "size": {
+                "px": 300
+              }
+            }
+          ]
         }
       ],
       "resizable": false

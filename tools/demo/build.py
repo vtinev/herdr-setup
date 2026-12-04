@@ -44,6 +44,7 @@ L = {
     "pane-plus": [row("r", [pane("x", "pt1"), col("c", [pane("y", "pt2"), pane("z", "pt3")], gap=12)], padding=24, gap=12)],
     "open-outside": [row("r", [col("x", [block("xh", "pane-plus", px(30), pane="pt1"), block("xt", "demo-term", which="oo1")]), col("c", [block("m", "open-outside", px(166), pane="pt1"), col("y", [block("yh", "pane-plus", px(30), pane="pt2"), block("yt", "demo-term", which="oo2")])], px(400), gap=24)], padding=24, gap=24)],
     "toolbar": [block("t", "tabs-plus", px(42)), row("r", [pane("x", "pt1"), block("m", "tools-menu", px(240))], padding=12, gap=12), block("s", "status-plus", px(28))],
+    "system-load": [row("r", [col("w", [pane("x", "pt1"), row("sr", [block("st", "status-plus"), block("sl", "system-load", px(300))], px(28))]), col("pop", [block("d", "system-load", px(400), details=True)], px(360))], padding=24, gap=24)],
     "full": [row("r", [side(268), col("w", [block("t", "tabs-plus", px(42)), row("b", [pane("x", "pt1"), col("c", [pane("y", "pt2"), pane("z", "pt3")], gap=8)], padding=8, gap=8), block("s", "status-plus", px(28))])])],
 }
 (demo / "layouts").mkdir()
