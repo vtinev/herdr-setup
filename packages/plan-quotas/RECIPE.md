@@ -14,7 +14,7 @@ Check your coding plan limits before you hit them. Every agent you use in Herdr 
 - **Built-in limits:** Claude Code, Codex, Copilot, Antigravity, Kimi, Amp, Grok. **Token counts:** OpenCode.
 - **Everyone else** (Cursor, Gemini and more): install [CodexBar](https://github.com/steipete/CodexBar)'s command line tool and their limits appear by themselves. Without it they get a card that says no usage is available.
 - **Forecast** under each bar: "Heading for 65% by reset", or in red "Runs out in 14h at this pace". A white tick on the bar marks what would be left at an even pace. Limits without a known window length (Copilot, Grok, Amp) get no forecast.
-- **Sidebar box, 58px:** the two agents closest to a limit, one bar each, and the most urgent forecast underneath. In a folded sidebar it shows icons and percentages. Click it to open the tab.
+- **Sidebar box, 75px:** up to three agents you used last, one bar each (agents closest to a limit fill any empty rows), and the most urgent forecast underneath. In a folded sidebar it shows icons and percentages. Click it to open the tab.
 
 ## How it behaves
 

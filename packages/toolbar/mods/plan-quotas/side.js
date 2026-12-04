@@ -1,13 +1,13 @@
-// The sidebar box: the two agents closest to a limit, one bar each, and the most urgent forecast.
+// The sidebar box: up to three agents you used last, one bar each, and the most urgent forecast.
 // The mod puts it in your layouts itself (syncLayouts), so no layout has to know about it.
 // It is a block { "mod": "plan-quotas", "props": { "role": "side" } }. A click opens the tab.
 import { div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { appHome, layout, layouts, panes, readTextFile, run, setShared, shared, spaces, writeTextFile } from "herdr";
+import { agents, appHome, layout, layouts, panes, readTextFile, run, setShared, shared, spaces, writeTextFile } from "herdr";
 import { bar, forecast, forecastsOn, levelColor } from "./quotas.js";
 
-const SHOWN = 2;
-export const BOX_HEIGHT = 58;
+const SHOWN = 3;
+export const BOX_HEIGHT = 75;
 
 // On unless shared "plan-quotas.sidebar" is false (the tab's Sidebar button).
 export const sidebarOn = () => shared("plan-quotas.sidebar") !== false;
@@ -77,7 +77,18 @@ export function openTab() {
   else run("tab.new", { name: "Plan Quotas", mod: "plan-quotas" });
 }
 
+// The agents you used last, newest first. Open agents go to the front, the one that changed
+// most recently first. The list is kept (shared "plan-quotas.recent"), so it outlasts closed panes.
+function recent() {
+  const open = agents().filter(a => a.program?.key && !a.program.shell).sort((a, b) => b.seq - a.seq).map(a => a.program.key);
+  const kept = shared("plan-quotas.recent") ?? [];
+  const list = [...new Set([...open, ...kept])].slice(0, 12);
+  if (list.join() !== kept.join()) setShared("plan-quotas.recent", list);
+  return list;
+}
+
 // Each agent's tightest limit: one that runs out first, else the one with least left.
+// Agents you used last come first; agents closest to a limit fill the rows left.
 function tightest(providers, withForecast) {
   const rows = [];
   for (const p of providers) {
@@ -89,7 +100,10 @@ function tightest(providers, withForecast) {
     }
     if (best) rows.push(best);
   }
-  return rows.sort((a, b) => a.rank - b.rank || a.w.remaining - b.w.remaining).slice(0, SHOWN);
+  rows.sort((a, b) => a.rank - b.rank || a.w.remaining - b.w.remaining);
+  const order = recent();
+  const used = order.map(key => rows.find(r => r.p.id === key)).filter(Boolean).slice(0, SHOWN);
+  return [...used, ...rows.filter(r => !used.includes(r))].slice(0, SHOWN);
 }
 
 const icon = (p, t, size) => (p.tint ? svg(p.icon).size(size).flex_none().text_color(t.foreground) : image(p.icon).w(size).h(size).flex_none());
@@ -103,7 +117,7 @@ export function renderSide(state, t) {
     return box.px(14).justify_center().text_size(11).text_color(state.error ? t.ansi1 : t.dim).tooltip(state.error ?? "Open Plan Quotas").child(narrow() ? "" : words);
   }
   if (narrow()) {
-    return box.items_center().justify_center().gap(3).tooltip("Open Plan Quotas")
+    return box.items_center().justify_center().gap(1).tooltip("Open Plan Quotas")
       .children(rows.map(({ p, w, fc }) => v_flex().items_center()
         .child(icon(p, t, 12))
         .child(div().text_size(9.5).text_color(fc?.text ? levelColor(fc.level, t) : t.muted).child(`${Math.round(w.remaining)}%`))));
