@@ -11,10 +11,9 @@ A warm, amber workspace that shows which agent needs you. Projects carry their o
 Left to right across a `titlebar: "none"` frame on `#0f0e0c` canvas:
 
 - **Left sidebar (`268px`, collapsible to a `44px` / `76px` rail on `#141210`):**
-  - **Brand bar (`46px`):** Herdr mark, search button (`picker`), and sidebar collapse button (`workspace-chrome`).
+  - **Brand bar (`46px`):** Herdr's ram on an accent tile, so the logo follows the theme's colors, plus search (`picker`) and the sidebar fold button (`project-logos` with `{ "part": "brand" }`).
   - **Spaces (`project-logos`, weight `1`, min `90px`):** Project spaces grouped by machine, using each repository's discovered `favicon.{svg,png,webp,ico}` as its `20px` avatar (falling back to tinted initial tiles), git branch, ahead/behind counts, and nested git worktrees.
   - **Agents (`agent-family`, weight `1`, min `90px`):** Two-line agent cards grouped by space (`#352e25` when focused, `#e5a445` working accent), displaying live conversation titles above the agent program name, plus indented subagent rows showing active Herdr sub-terminals and in-process Claude Code / Antigravity subagents with model badges (`haiku`, `sonnet`, `opus`, `flash`, `pro`) and live tool summaries.
-  - **Plan limits (`plan-quotas` with `{ "role": "side" }`, `104px`):** The three agents closest to a limit, with the most urgent forecast. Hidden by the **Plan limits in sidebar** option.
   - **Footer (`69px`):** Settings (with update-ready dot) and Add Machine (`workspace-chrome` with `{ "footer": true }`).
 - **Main workspace column:**
   - **Tab bar (`tabs-plus`, `42px` on `#141210`):** Draggable/scrollable `29px` tab pills following live agent titles, `+` (`new-menu`), **Tools** dropdown button (`#tools-dropdown` opening `tools-menu`), **Files** and **Changes** toggles, and vector window controls on Windows/Linux.
@@ -24,13 +23,20 @@ Left to right across a `titlebar: "none"` frame on `#0f0e0c` canvas:
 
 ## How it behaves
 
-- **Options (Herdr 0.1.19+):** Settings > Look has switches for pane gaps, round pane corners and the status bar.
+- **Options (Herdr 0.1.19+):** Settings > Look has these controls. They change only the layout's look, never what a mod does:
+  - **Pane gaps** (Off, 4, 8, 12): space around and between panes.
+  - **Round pane corners.**
+  - **Phosphor glow** (on by default): a warm amber light around the panes, softly glowing pane edges, and a 2px line on the focused pane.
+  - **Pane borders** and **Highlight the focused pane.**
+  - **Pane header:** always shown, or only on hover.
+  - **Terminal spacing** (Tight, Normal, Roomy): space between the terminal text and the pane's edge.
+  - **Status bar.**
 - **Pane headers** match the color of full-screen programs such as Vim.
 - **Agent statuses:** `working` spins an `#e5a445` indicator (`900ms`), `blocked` highlights in `#e78284`, `done` lights a `#a6d189` badge until viewed, and `idle` rests in `#838ba7`.
 - **Subagent tracking (`agent-family`):** Polls every `4s` while the window is visible (skipping during `checking()`), tailing recent `~/.claude/projects/*/*/subagents/agent-*.meta.json` and `~/.gemini/antigravity-cli/brain/*/.system_generated/logs/transcript.jsonl` entries on the active machine to surface live subagent roles, model tiers, and current tool calls.
 - **Tools dropdown (`tools-menu`):** Clicking **Tools** opens a `240px` popup listing **Session Reader**, **Plan Quotas**, plus **Skillshare** (automatically shown when a `#skillshare-panel` node exists in the active layout) and **Insights** (shown when `shared("tools-menu.insights")` is `true`). Clicking an item focuses its existing tab in the active space or opens a new mod tab.
 - **Session Reader for Memex (`memex`):** Unofficial. Three-column GPUI browser (`205px` agent/project filter rail, `330px` session/BM25 search list with `/` hotkey, full-height `TextView.markdown` selectable transcript reader with expandable long turns) plus 1-click **Resume** and cross-agent session transfer (`claude`, `codex`, `antigravity`, `kimi`).
-- **Plan Quotas (`plan-quotas`):** Full-tab dashboard (`Ctrl+Shift+U` or Command Palette) with a card for every installed or running agent: limit bars, reset timers and a forecast where the agent shares them, else token counts, else a plain note. A `104px` sidebar block (`props: { role: "side" }`, id `quotas`, above the footer) shows the three tightest limits; the layout option **Plan limits in sidebar** (`quota_box`, on by default) hides it.
+- **Plan Quotas (`plan-quotas`):** Full-tab dashboard (`Ctrl+Shift+U` or Command Palette) with a card for every installed or running agent: limit bars, reset timers and a forecast where the agent shares them, else token counts, else a plain note. Its own **Sidebar** button adds a small box with the two tightest limits to your layouts' sidebars, or removes it. The layout file doesn't mention it.
 - **Windows close behavior (`tabs-plus`):** On Windows, clicking the title-bar `×` minimizes Herdr to the taskbar by default (`shared("tabs-plus.closeMinimizes") ?? true`); set `"tabs-plus.closeMinimizes": false` in `shared.json` for standard window close.
 
 - **Open Outside (`open-outside`):** Ctrl-click a path in a terminal to open it in its normal app or your editor. `Ctrl+Shift+G`, or the button on a hovered pane header, opens the project.
@@ -38,7 +44,7 @@ Left to right across a `titlebar: "none"` frame on `#0f0e0c` canvas:
 ## Built from
 
 - **Layout:** `layouts/amber-phosphor.json` (`preview`: `layouts/amber-phosphor.svg`, `theme`: `amber-phosphor`).
-- **Shipped mods used:** `workspace-chrome` (brand header and `{ "footer": true }`), `files`, `changes`, `new-menu`, `menu`, `picker`.
+- **Shipped mods used:** `workspace-chrome` (`{ "footer": true }`), `files`, `changes`, `new-menu`, `menu`, `picker`.
 - **Custom mods included:**
   - `mods/project-logos` (`main.js`, `favicon.js`, `mod.json`) — calls `spaces()`, `machines()`, `panes()`, `exec()`, `watchFolder()`, `appHome()`, `run()`.
   - `mods/agent-family` (`main.js`, `subagents.js`, `mod.json`) — calls `agents()`, `terminals()`, `panes()`, `spaces()`, `machines()`, `setAgentOrder()`, `setShared()`, `exec()`, `openOverlay()`.

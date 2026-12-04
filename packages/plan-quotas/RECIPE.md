@@ -14,7 +14,7 @@ Check your coding plan limits before you hit them. Every agent you use in Herdr 
 - **Built-in limits:** Claude Code, Codex, Copilot, Antigravity, Kimi, Amp, Grok. **Token counts:** OpenCode.
 - **Everyone else** (Cursor, Gemini and more): install [CodexBar](https://github.com/steipete/CodexBar)'s command line tool and their limits appear by themselves. Without it they get a card that says no usage is available.
 - **Forecast** under each bar: "Heading for 65% by reset", or in red "Runs out in 14h at this pace". A white tick on the bar marks what would be left at an even pace. Limits without a known window length (Copilot, Grok, Amp) get no forecast.
-- **Sidebar box, 104px:** the three agents closest to a limit, one bar each, and the most urgent forecast underneath. In a folded sidebar it shows icons and percentages. Click it to open the tab.
+- **Sidebar box, 58px:** the two agents closest to a limit, one bar each, and the most urgent forecast underneath. In a folded sidebar it shows icons and percentages. Click it to open the tab.
 
 ## How it behaves
 
@@ -23,13 +23,15 @@ Check your coding plan limits before you hit them. Every agent you use in Herdr 
 - Refreshes every 60 seconds and skips refreshes while Herdr is hidden. The tab and the sidebar box share one reading, so each agent's server is asked at most once a minute.
 - **Refresh** updates now. **Plan** opens the provider's page.
 - **Forecasts are on by default.** The **Forecast** button in the tab's header turns them off or on, for the tab and the sidebar box (saved as `plan-quotas.forecast` in `shared.json`).
-- **The sidebar box is on by default** in the Amber Phosphor layout. Turn it off in Settings → Look → **Plan limits in sidebar**.
+- **The sidebar box is on by default.** The **Sidebar** button in the tab's header adds it to or removes it from the sidebar of every layout you installed, so it doesn't depend on any one layout. Opening the tab also adds it to layouts installed since (saved as `plan-quotas.sidebar` in `shared.json`).
+- Herdr's own layouts (Herdr, Terminals, Herdr 98) are skipped, because Herdr replaces them on every start. Duplicate one to get the box there.
+- A layout gets the box when it has a column with id `sidebar`: above `sidebar-footer`, or at the end.
 - It does not display working, blocked, done or idle agent status.
 
 ## Built from
 
 - `mods/plan-quotas/main.js`, `quotas.js`, `side.js`, `mod.json`, `quotas.svg`. Opens as a mod tab and uses shipped `workspace-chrome` and program icons.
-- **Sidebar box in your own layout:** add a block above the sidebar footer: `{ "id": "quotas", "type": "block", "content": { "mod": "plan-quotas", "props": { "role": "side" } }, "size": { "px": 104 } }`. To make it switchable, add a layout option that sets `{ "quotas": { "hidden": true } }` when off, as `amber-phosphor.json` does.
+- The box is the block `{ "id": "plan-quotas", "type": "block", "content": { "mod": "plan-quotas", "props": { "role": "side" } }, "size": { "px": 58 } }`. The mod writes it into your layout files with `readTextFile` and `writeTextFile`, and takes it out the same way.
 - `gpui-kit`, `gpui-base`, and Herdr `spaces`, `machines`, `exec`, `window`, `shared`, `theme`, `checking`.
 - Runs `python3` through `exec()` on the active machine. On Windows without a connected machine it tries `wsl.exe`, then `python`.
 
@@ -52,4 +54,4 @@ Check your coding plan limits before you hit them. Every agent you use in Herdr 
 2. The Command Palette opens a card for each installed agent.
 3. Resizing the tab resizes the bars.
 4. With **Forecast** on, a card halfway through its window at 25% used says "Heading for 50% by reset".
-5. The sidebar box shows the same percentages as the tab, and turning **Plan limits in sidebar** off hides it.
+5. The sidebar box shows the same percentages as the tab. Turning **Sidebar** off removes it from every layout, and turning it on puts it back.

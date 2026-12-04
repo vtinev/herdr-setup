@@ -11,6 +11,7 @@ Find your projects by their own logo. The sidebar picks up each project's websit
 - Projects grouped by machine, with icon, branch and ahead/behind counts. Worktrees sit below their project.
 - When narrow: a rail of project icons with status dots and tooltips.
 - Projects with no icon use a letter, emoji or color.
+- **Optional top bar:** Herdr's top bar with the ram logo in your theme's colors: an accent tile with the ram in the sidebar color. It has the same search and fold buttons as Herdr's own bar, which can't change color. Place it with `{ "mod": "project-logos", "props": { "part": "brand" } }`.
 
 ## How it behaves
 
@@ -20,7 +21,7 @@ Find your projects by their own logo. The sidebar picks up each project's websit
 
 ## Built from
 
-- `mods/project-logos/main.js`, `favicon.js`, `mod.json`. In the layout: `{ "id": "spaces", "type": "block", "content": { "mod": "project-logos" } }`.
+- `mods/project-logos/main.js`, `favicon.js`, `brand.js`, `herdr-ram.svg`, `mod.json`. The ram comes from Herdr's app icon (Apache-2.0). In the layout: `{ "id": "spaces", "type": "block", "content": { "mod": "project-logos" } }`.
 - Uses shipped `workspace-chrome`, `menu`, `machine-add` and Herdr space, machine, pane and layout APIs. Writes shared `space.avatars`.
 - Runs `git` and `hc`; finds icons with `sh` and `base64`, or PowerShell on Windows.
 

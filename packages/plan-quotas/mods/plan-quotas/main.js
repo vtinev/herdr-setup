@@ -3,7 +3,7 @@ import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { theme, window, checking, props } from "herdr";
 import { collectPlanQuotas, renderQuotasGrid, targetQuotaMachine, forecastsOn, setForecasts } from "./quotas.js";
-import { renderSide } from "./side.js";
+import { renderSide, setSidebar, sidebarOn, syncLayouts } from "./side.js";
 
 // A reading this recent, made by the other view, is reused instead of asking the agents again.
 const REUSE = 55;
@@ -22,6 +22,8 @@ export default class PlanQuotasView extends View {
     this.wasVisible = true;
     this.side = props()?.role === "side";
     if (checking()) return;
+    // The tab puts the box into layouts installed since it last ran; the box only ever takes itself out.
+    if (!this.side || !sidebarOn()) cx.spawn(async () => syncLayouts(sidebarOn()));
     this.refresh(cx, REUSE);
     cx.timer.every(60000, cx => {
       if (window()?.visible === false) {
@@ -55,6 +57,12 @@ export default class PlanQuotasView extends View {
     const t = theme();
     if (this.side) return renderSide(this.state, t);
     const fcOn = forecastsOn();
+    const sideOn = sidebarOn();
+    const toggle = (id, on, label, tip, action) => h_flex().id(id).h(28).px(10).gap(6).items_center().rounded(6).cursor_pointer()
+      .bg(t.surface).border_1().border_color(on ? t.accent : t.border).text_size(12).text_color(on ? t.foreground : t.dim)
+      .hover(s => s.bg(t.hover)).tooltip(tip).on_click(action)
+      .child(div().size(7).rounded(4).bg(on ? t.accent : t.raised))
+      .child(label);
     const mach = this.state.machine ?? targetQuotaMachine() ?? "local";
     const updated = agoLabel(this.state.data?.ts);
 
@@ -83,15 +91,12 @@ export default class PlanQuotasView extends View {
           .child(
             h_flex().items_center().gap(8)
               .when(Boolean(updated), el => el.child(div().text_size(11).text_color(t.dim).child(updated)))
-              .child(
-                h_flex().id("quotas-forecast").h(28).px(10).gap(6).items_center().rounded(6).cursor_pointer()
-                  .bg(t.surface).border_1().border_color(fcOn ? t.accent : t.border).text_size(12).text_color(fcOn ? t.foreground : t.dim)
-                  .hover(s => s.bg(t.hover))
-                  .tooltip(fcOn ? "Hide where each limit is heading" : "Show where each limit is heading at your current pace")
-                  .on_click(() => setForecasts(!fcOn))
-                  .child(div().size(7).rounded(4).bg(fcOn ? t.accent : t.raised))
-                  .child("Forecast")
-              )
+              .child(toggle("quotas-forecast", fcOn, "Forecast",
+                fcOn ? "Hide where each limit is heading" : "Show where each limit is heading at your current pace",
+                () => setForecasts(!fcOn)))
+              .child(toggle("quotas-sidebar", sideOn, "Sidebar",
+                sideOn ? "Remove the small box from the sidebar of your layouts" : "Add a small box with the tightest limits to the sidebar of your layouts (not Herdr's built-in ones)",
+                (_e, cx) => cx.spawn(async () => setSidebar(!sideOn))))
               .child(
                 h_flex().id("quotas-refresh").h(28).px(10).gap(6).items_center().rounded(6).cursor_pointer()
                   .bg(t.surface).border_1().border_color(t.border).text_size(12).text_color(t.foreground)

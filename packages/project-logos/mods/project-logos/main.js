@@ -4,8 +4,9 @@
 
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
-import { spaces, machines, panes, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout, checking } from "herdr";
+import { spaces, machines, panes, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout, checking, props } from "herdr";
 import { resolveProjectFavicon } from "./favicon.js";
+import { renderBrand } from "./brand.js";
 
 // Some themes already have see-through colors (#rrggbbaa); leave those as they are.
 const fade = (color, alpha) => (/^#[0-9a-f]{6}$/i.test(color) ? color + alpha : color);
@@ -63,6 +64,9 @@ export function tone(t, status) {
 
 export default class SpacesPlus extends View {
   init(_props, cx) {
+    // With props { part: "brand" } this copy is only the sidebar's top bar (brand.js).
+    this.brand = props()?.part === "brand";
+    if (this.brand) return;
     this.git = {};
     this.checked = {};
     this.unsure = new Set();
@@ -532,6 +536,7 @@ export default class SpacesPlus extends View {
 
   render() {
     const t = theme();
+    if (this.brand) return renderBrand(t);
     const collapsed = narrow();
     const palette = ["ansi6", "ansi3", "ansi4", "ansi5", "ansi2", "ansi1"];
     const sp = spaces();

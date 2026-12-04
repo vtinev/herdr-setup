@@ -30,6 +30,8 @@ export const favicon = async folder => { const f = FAV[folder.split("/").pop()];
 const SHARED = { "agents-plus.activeSubs": 3, "agents.sort": "grouped", "space.colors": { s1: "ansi6", s2: "ansi5", s3: "ansi3", s4: "ansi4", s5: "ansi2" },
   "space.avatars": Object.fromEntries(SPACES.map(s => [s.id, { path: FAV[s.name] ? `favicons/${FAV[s.name]}.svg` : null, glyph: s.name[0].toUpperCase() }])) };
 export const shared = k => SHARED[k];
+// The demo never edits layouts or files.
+export const layouts = () => [], readTextFile = async () => null, writeTextFile = async () => null;
 export const run = () => null, setShared = () => null, setAgentOrder = () => null, notify = () => null, openOverlay = () => null, closeOverlay = () => null;
 export const nextCommand = () => new Promise(() => {});
 export const watchFolder = () => new Promise(() => {});

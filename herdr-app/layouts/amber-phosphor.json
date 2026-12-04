@@ -6,7 +6,7 @@
     "pane_gaps": {
       "kind": "choice",
       "label": "Pane gaps",
-      "description": "Space between split panes.",
+      "description": "Space around and between panes.",
       "default": "8",
       "choices": [
         {
@@ -34,6 +34,10 @@
                 "gap": 0
               }
             }
+          },
+          "work-body": {
+            "padding": 0,
+            "gap": 0
           }
         },
         "4": {
@@ -43,6 +47,10 @@
                 "gap": 4
               }
             }
+          },
+          "work-body": {
+            "padding": 4,
+            "gap": 4
           }
         },
         "12": {
@@ -52,6 +60,10 @@
                 "gap": 12
               }
             }
+          },
+          "work-body": {
+            "padding": 12,
+            "gap": 12
           }
         }
       }
@@ -72,27 +84,154 @@
         }
       }
     },
-    "status_bar": {
+    "phosphor_glow": {
       "kind": "switch",
-      "label": "Status bar",
-      "description": "The bar with agent counts and the Sessions and Quotas buttons.",
+      "label": "Phosphor glow",
+      "description": "A warm amber light around the panes, like an old phosphor screen. Pane edges glow softly and the focused pane gets a brighter line.",
       "default": true,
       "set": {
-        "off": {
-          "status": {
-            "hidden": true
+        "on": {
+          "root": {
+            "background": {
+              "gradient": [
+                "#5a3a10",
+                "#0f0e0c"
+              ],
+              "angle": 155
+            }
+          },
+          "main": {
+            "content": {
+              "pane": {
+                "border": {
+                  "width": 1,
+                  "color": "#4a3517"
+                },
+                "focus": {
+                  "width": 2,
+                  "color": "accent"
+                }
+              }
+            }
           }
         }
       }
     },
-    "quota_box": {
+    "pane_borders": {
       "kind": "switch",
-      "label": "Plan limits in sidebar",
-      "description": "The agents closest to a limit, above the sidebar footer. Click it to open Plan Quotas.",
+      "label": "Pane borders",
+      "description": "A thin line around each pane.",
       "default": true,
       "set": {
         "off": {
-          "quotas": {
+          "main": {
+            "content": {
+              "pane": {
+                "border": {
+                  "width": 0,
+                  "color": "border"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "focus_line": {
+      "kind": "switch",
+      "label": "Highlight the focused pane",
+      "description": "An amber line around the pane you are typing in.",
+      "default": true,
+      "set": {
+        "off": {
+          "main": {
+            "content": {
+              "pane": {
+                "focus": {
+                  "width": 1,
+                  "color": "border"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "pane_header": {
+      "kind": "choice",
+      "label": "Pane header",
+      "description": "The bar on top of each pane with its agent, folder and branch.",
+      "default": "always",
+      "choices": [
+        {
+          "value": "always",
+          "label": "Always"
+        },
+        {
+          "value": "hover",
+          "label": "On hover"
+        }
+      ],
+      "set": {
+        "hover": {
+          "main": {
+            "content": {
+              "pane": {
+                "header": {
+                  "reveal": "hover"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "terminal_spacing": {
+      "kind": "choice",
+      "label": "Terminal spacing",
+      "description": "Space between the terminal text and the pane's edge.",
+      "default": "normal",
+      "choices": [
+        {
+          "value": "tight",
+          "label": "Tight"
+        },
+        {
+          "value": "normal",
+          "label": "Normal"
+        },
+        {
+          "value": "roomy",
+          "label": "Roomy"
+        }
+      ],
+      "set": {
+        "tight": {
+          "root": {
+            "terminal_padding": [
+              6,
+              6
+            ]
+          }
+        },
+        "roomy": {
+          "root": {
+            "terminal_padding": [
+              22,
+              20
+            ]
+          }
+        }
+      }
+    },
+    "status_bar": {
+      "kind": "switch",
+      "label": "Status bar",
+      "description": "The bar at the bottom with agent counts.",
+      "default": true,
+      "set": {
+        "off": {
+          "status": {
             "hidden": true
           }
         }
@@ -109,7 +248,10 @@
           "id": "brand",
           "type": "block",
           "content": {
-            "mod": "workspace-chrome"
+            "mod": "project-logos",
+            "props": {
+              "part": "brand"
+            }
           },
           "size": {
             "px": 46
@@ -143,19 +285,6 @@
               "min": 90
             }
           ]
-        },
-        {
-          "id": "quotas",
-          "type": "block",
-          "content": {
-            "mod": "plan-quotas",
-            "props": {
-              "role": "side"
-            }
-          },
-          "size": {
-            "px": 104
-          }
         },
         {
           "id": "sidebar-footer",

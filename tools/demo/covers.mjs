@@ -31,7 +31,7 @@ const COVERS = {
     arrows: ["M1236 229H1440V540", "M896 418V540"], pills: [["Ctrl + click", 896, 478], ["Ctrl + click", 1440, 478]],
     labels: [["VS Code, line 23", 690, 900], ["Photos, full quality", 1126, 900]] },
   "packages/plan-quotas": { kind: "Herdr mod", title: ["Plan", "Quotas"], line: "Check your coding plan limits before you hit them.", foot: "Every agent, with a forecast",
-    cards: [["plan-quotas", [38, 151, 951, 491], 690, 70, 650], ["plan-quotas", [1011, 151, 951, 365], 930, 390, 620], ["plan-quotas-side", [16, 1045, 520, 196], 760, 700, 480]] },
+    cards: [["plan-quotas", [38, 151, 951, 491], 690, 70, 650], ["plan-quotas", [1011, 151, 951, 365], 930, 390, 620], ["plan-quotas-side", [16, 1122, 520, 128], 760, 730, 480]] },
   "packages/session-reader": { kind: "Herdr mod · unofficial", title: ["Session", "Reader"], line: "Search, read and resume your past agent chats.", note: "Needs Memex by nicosuave",
     cards: [["memex", [922, 82, 1078, 1030], 860, 80, 690], ["memex", [354, 142, 562, 774], 690, 330, 420], ["memex", [6, 90, 340, 312], 1240, 660, 300]] },
   "packages/toolbar": { kind: "Herdr mods", title: ["Tabs, Tools", "& Status"], line: "See what your agents do, open your tools, and know who needs you.", small: true, foot: "Works with any agent in Herdr",
