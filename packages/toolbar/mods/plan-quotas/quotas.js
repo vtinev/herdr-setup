@@ -113,18 +113,45 @@ def run(args, timeout, **kw):
     return r.stdout.decode("utf-8", "replace") if r.returncode == 0 else ""
 
 # Each reader returns the parts of a card it knows, or None when it has nothing.
+# Anthropic refuses this request when it comes too often (error 429). So it is asked at most
+# every 5 minutes, and 15 minutes after a refusal; meanwhile the last answer is shown.
 def claude():
     if not os.path.exists(at(".claude", ".credentials.json")): return None
     oauth = load(".claude", ".credentials.json").get("claudeAiOauth") or {}
     if not oauth.get("accessToken"): return None
-    data = get("https://api.anthropic.com/api/oauth/usage", {"Authorization": "Bearer " + oauth["accessToken"], "anthropic-beta": "oauth-2025-04-20"})
+    cache = at(".cache", "herdr-plan-quotas", "claude.json")
+    try:
+        with open(cache, encoding="utf-8") as fh: saved = json.load(fh)
+    except Exception:
+        saved = {}
+    old = saved.get("data")
+    def from_saved():
+        if not old: raise RuntimeError("Anthropic is limiting usage requests. Trying again in a few minutes.")
+        age = int((now - saved.get("at", now)) / 60)
+        return old, f"From {age}m ago: Anthropic is limiting usage requests" if age >= 10 else None
+    if now < saved.get("wait_until", 0): data, note = from_saved()
+    else:
+        try:
+            data, note = get("https://api.anthropic.com/api/oauth/usage", {"Authorization": "Bearer " + oauth["accessToken"], "anthropic-beta": "oauth-2025-04-20"}), None
+            saved = {"at": now, "data": data, "wait_until": now + 300}
+        except urllib.error.HTTPError as e:
+            if e.code != 429: raise
+            saved["wait_until"] = now + 900
+            data = None
+        try:
+            os.makedirs(os.path.dirname(cache), exist_ok=True)
+            with open(cache + ".tmp", "w", encoding="utf-8") as fh: json.dump(saved, fh)
+            os.replace(cache + ".tmp", cache)
+        except Exception:
+            pass
+        if data is None: data, note = from_saved()
     sub = oauth.get("subscriptionType") or oauth.get("rateLimitTier")
     ws = []
     for key, label, mins in [("five_hour", "5-Hour Window", 300), ("seven_day", "7-Day Window", 10080), ("seven_day_sonnet", "7-Day Sonnet", 10080), ("seven_day_opus", "7-Day Opus", 10080)]:
         w = data.get(key)
         if isinstance(w, dict) and w.get("utilization") is not None:
             ws.append(win(label, w["utilization"], w.get("resets_at"), mins))
-    return {"plan": str(sub).replace("_", " ").title() if sub else None, "windows": ws}
+    return {"plan": str(sub).replace("_", " ").title() if sub else None, "windows": ws, "note": note}
 
 def codex_live():
     tok = load(".codex", "auth.json").get("tokens") or {}
@@ -299,7 +326,10 @@ def read(key):
     try:
         return READERS[key](), None
     except urllib.error.HTTPError as e:
+        if e.code == 429: return None, "The agent's server is limiting usage requests. Trying again in a few minutes."
         return None, f"Could not read usage (error {e.code}). Open the agent once to sign in again."
+    except RuntimeError as e:
+        return None, str(e)
     except Exception as e:
         return None, f"Could not read usage ({type(e).__name__})"
 
