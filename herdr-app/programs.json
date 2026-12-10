@@ -1,14 +1,19 @@
 {
   "programs": {
-    "lmstudio": {
+    "local-coder": {
       "name": "Local Coder",
-      "icon": "icons/lmstudio.svg",
+      "icon": "icons/agent.svg",
       "tint": true,
       "tile": "#d99636",
       "color": "#141210",
       "agent": true,
-      "run": ["local-coder"],
-      "match": ["local-coder", "opencode"]
+      "run": [
+        "local-coder"
+      ],
+      "match": [
+        "local-coder",
+        "opencode"
+      ]
     }
   }
 }

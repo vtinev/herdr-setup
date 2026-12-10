@@ -1,0 +1,638 @@
+#!/usr/bin/env python3
+"""local-llm: point OpenCode at any local model server and keep the model ready.
+
+Works with any OpenAI-compatible server: LM Studio, Ollama, llama.cpp (llama-server),
+vLLM, Jan, KoboldCpp, LocalAI. Only the context-size step differs per server:
+  LM Studio  loads the model at the chosen context (lms CLI, else its REST API); unloads other
+             models only if the load fails for lack of memory, then tries smaller contexts
+  Ollama     makes a copy of the model with the context built in (num_ctx), so every load gets it
+  llama.cpp, vLLM   read the context the server was started with, and warn if it is too small
+  others     trust the context you give
+
+  local-llm setup [--url URL] [--model ID] [--ctx N] [--yes]   find a server, pick a model, write config
+  local-llm ready      make sure the server is up and the model has its context (run before OpenCode)
+  local-llm model      print the OpenCode model id (local/<id>)
+  local-llm status     show the config and what the server reports
+
+Setup reads your GPUs (NVIDIA, AMD, Apple; any number), their memory and RAM, and suggests the
+largest context that fits next to the model. Nothing assumes a particular machine.
+
+Config: ~/.config/local-coder/config.json. OpenCode: provider "local" in opencode.json.
+Python 3.8+, standard library only.
+"""
+import argparse
+import concurrent.futures
+import glob
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+
+HOME = os.path.expanduser("~")
+CONF_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config"), "local-coder")
+CONF = os.path.join(CONF_DIR, "config.json")
+OC_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config"), "opencode")
+OC_CONF = os.path.join(OC_DIR, "opencode.json")
+EXECUTOR_RULES = "{env:HOME}/.config/opencode/local-executor.md"
+MIN_CTX = 16384        # OpenCode's own prompt is about 8k tokens; less than this fails at once
+DEFAULT_CTX = 32768
+MAX_SUGGEST = 131072   # past this, local models slow down a lot and rarely use it well
+NAMES = {"lmstudio": "LM Studio", "ollama": "Ollama", "llamacpp": "llama.cpp", "vllm": "vLLM", "openai": "OpenAI-compatible server"}
+# Default ports of the common servers. LM Studio's own setting is read from disk as well.
+PORTS = {1234: "LM Studio", 11434: "Ollama", 8080: "llama.cpp", 8000: "vLLM", 1337: "Jan", 5001: "KoboldCpp"}
+
+
+def say(*a):
+    print("local-llm:", *a, file=sys.stderr)
+
+
+def die(msg, code=2):
+    say(msg)
+    sys.exit(code)
+
+
+def http(method, url, body=None, timeout=5.0, key=None):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(url, data=data, method=method)
+    req.add_header("Content-Type", "application/json")
+    req.add_header("Authorization", f"Bearer {key or os.environ.get('LLM_API_KEY', 'local')}")
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        text = r.read().decode("utf-8", "replace")
+    try:
+        return json.loads(text)
+    except ValueError:
+        # Streaming endpoints answer with one JSON object per line; the last one counts.
+        lines = [l for l in text.splitlines() if l.strip()]
+        return json.loads(lines[-1]) if lines else None
+
+
+def get(url, timeout=5.0):
+    try:
+        return http("GET", url, timeout=timeout)
+    except (urllib.error.URLError, OSError, ValueError):
+        return None
+
+
+def root(url):
+    return re.sub(r"/v1/?$", "", url.rstrip("/"))
+
+
+# ---------- finding servers ----------
+
+def in_wsl():
+    try:
+        return "microsoft" in open("/proc/version").read().lower()
+    except OSError:
+        return False
+
+
+def wsl_host():
+    """The Windows host as seen from WSL (NAT mode). In mirrored mode 127.0.0.1 already reaches it."""
+    try:
+        out = subprocess.run(["ip", "route"], capture_output=True, text=True, timeout=3).stdout
+        m = re.search(r"default via (\S+)", out)
+        if m:
+            return m.group(1)
+    except (OSError, subprocess.SubprocessError):
+        pass
+    try:
+        m = re.search(r"nameserver (\S+)", open("/etc/resolv.conf").read())
+        return m.group(1) if m else None
+    except OSError:
+        return None
+
+
+def lmstudio_dirs():
+    return [d for d in [os.path.join(HOME, ".lmstudio")] + glob.glob("/mnt/c/Users/*/.lmstudio") if os.path.isdir(d)]
+
+
+def lmstudio_ports():
+    ports = set()
+    for d in lmstudio_dirs():
+        for f in ("http-server-config.json", "http-server.json"):
+            try:
+                p = json.load(open(os.path.join(d, ".internal", f))).get("port")
+                if isinstance(p, int):
+                    ports.add(p)
+            except (OSError, ValueError, AttributeError):
+                pass
+    return ports
+
+
+def kind_of(base):
+    r = root(base)
+    v0 = get(r + "/api/v0/models", 2)
+    if isinstance(v0, dict) and isinstance(v0.get("data"), list):
+        return "lmstudio"
+    ver = get(r + "/api/version", 2)
+    if isinstance(ver, dict) and "version" in ver:
+        return "ollama"
+    props = get(r + "/props", 2)
+    if isinstance(props, dict) and ("default_generation_settings" in props or "n_ctx" in props):
+        return "llamacpp"
+    models = get(base.rstrip("/") + "/models", 2)
+    if isinstance(models, dict) and any("max_model_len" in m for m in models.get("data", [])):
+        return "vllm"
+    return "openai"
+
+
+def discover():
+    hosts = [("127.0.0.1", "this machine")]
+    if in_wsl():
+        h = wsl_host()
+        if h:
+            hosts.append((h, "Windows host"))
+    ports = dict(PORTS)
+    for p in lmstudio_ports():
+        ports[p] = "LM Studio"
+    cands = [(h, where, p) for h, where in hosts for p in ports]
+
+    def probe(c):
+        h, where, p = c
+        url = f"http://{h}:{p}/v1"
+        m = get(url + "/models", 0.8)
+        return (url, where, m) if isinstance(m, dict) and isinstance(m.get("data"), list) else None
+
+    with concurrent.futures.ThreadPoolExecutor(16) as ex:
+        found = [r for r in ex.map(probe, cands) if r]
+    out, seen = [], set()
+    for url, where, m in found:
+        ids = tuple(sorted(x.get("id", "") for x in m["data"]))
+        port = url.rsplit(":", 1)[1]
+        if (port, ids) in seen:   # the same server through two addresses
+            continue
+        seen.add((port, ids))
+        out.append({"url": url, "where": where, "kind": kind_of(url), "auto_host": where == "Windows host"})
+    return out
+
+
+# ---------- hardware ----------
+
+def run(cmd, timeout=10, cwd=None):
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, cwd=cwd)
+        return r.stdout if r.returncode == 0 else ""
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def detect_hw():
+    """GPUs with their memory (GB), and RAM. Every source is optional; missing ones are skipped."""
+    gpus, unified = [], False
+    smi = shutil.which("nvidia-smi") or next((p for p in ("/usr/lib/wsl/lib/nvidia-smi",) if os.path.exists(p)), None)
+    if smi:
+        for line in run([smi, "--query-gpu=name,memory.total,memory.used", "--format=csv,noheader,nounits"]).splitlines():
+            parts = [x.strip() for x in line.split(",")]
+            if len(parts) == 3 and parts[1].isdigit():
+                gpus.append({"name": parts[0], "gb": int(parts[1]) / 1024, "used_gb": int(parts[2]) / 1024 if parts[2].isdigit() else 0})
+    for f in sorted(glob.glob("/sys/class/drm/card*/device/mem_info_vram_total")):   # AMD (amdgpu driver)
+        try:
+            total = int(open(f).read()) / 2**30
+            used = int(open(f.replace("total", "used")).read()) / 2**30
+            if total > 1:
+                name = open(os.path.join(os.path.dirname(f), "product_name")).read().strip() if os.path.exists(os.path.join(os.path.dirname(f), "product_name")) else "AMD GPU"
+                gpus.append({"name": name, "gb": total, "used_gb": used})
+        except (OSError, ValueError):
+            pass
+    ram = 0.0
+    try:
+        ram = int(re.search(r"MemTotal:\s+(\d+)", open("/proc/meminfo").read()).group(1)) / 2**20
+    except (OSError, AttributeError):
+        out = run(["sysctl", "-n", "hw.memsize"]).strip()
+        ram = int(out) / 2**30 if out.isdigit() else 0
+    if sys.platform == "darwin" and not gpus and ram:
+        # Apple silicon shares memory; macOS lets the GPU use about three quarters of it.
+        unified = True
+        gpus.append({"name": "Apple GPU (shared memory)", "gb": ram * 0.75, "used_gb": 0})
+    return {"gpus": gpus, "ram_gb": ram, "unified": unified}
+
+
+def describe_hw(hw):
+    g = ", ".join(f"{x['name']} {x['gb']:.0f} GB" for x in hw["gpus"]) or "no GPU found (the model runs on the CPU: slow)"
+    return f"{g}; RAM {hw['ram_gb']:.0f} GB" + (" (WSL's share; Windows has more)" if in_wsl() else "")
+
+
+def server_is_here(cfg):
+    host = re.sub(r"^https?://([^:/]+).*", r"\1", cfg["url"])
+    return host in ("127.0.0.1", "localhost", "::1") or cfg.get("auto_host")
+
+
+STEPS = [131072, 98304, 65536, 49152, 40960, 32768, 24576, 16384]
+
+
+def lms_estimate_gb(model, ctx):
+    lms = find_lms()
+    if not lms:
+        return None
+    try:   # lms prints the estimate on stderr
+        r = subprocess.run([lms, "load", model, "-c", str(ctx), "--estimate-only"], capture_output=True, text=True,
+                           timeout=60, cwd="/mnt/c" if lms.startswith("/mnt/") else None)
+        out = r.stdout + r.stderr
+    except (OSError, subprocess.SubprocessError):
+        return None
+    m = re.search(r"Estimated GPU Memory:\s*([\d.]+)\s*GiB", out) or re.search(r"Estimated Total Memory:\s*([\d.]+)\s*GiB", out)
+    return float(m.group(1)) if m else None
+
+
+def ollama_need(cfg, model):
+    """(weights GB, GB per 1k tokens of context, the model's own max context) from Ollama's model info."""
+    r = root(cfg["url"])
+    size = next((m.get("size", 0) for m in (get(r + "/api/tags") or {}).get("models", []) if m["name"] == model), 0) / 2**30
+    try:
+        info = http("POST", r + "/api/show", {"model": model}).get("model_info", {})
+    except (urllib.error.URLError, OSError, AttributeError):
+        return size, None, None
+    arch = info.get("general.architecture", "")
+    f = lambda k: info.get(f"{arch}.{k}")
+    layers, heads, kv = f("block_count"), f("attention.head_count"), f("attention.head_count_kv") or f("attention.head_count")
+    if isinstance(kv, list):
+        kv = max(kv)
+    if isinstance(heads, list):
+        heads = max(heads)
+    dim = f("attention.key_length") or ((f("embedding_length") or 0) // heads if heads else 0)
+    per_1k = 2 * layers * kv * dim * 2 * 1024 / 2**30 if layers and kv and dim else None   # K and V, f16
+    return size, per_1k, f("context_length")
+
+
+def suggest_ctx(cfg, model, hw):
+    """Largest context from STEPS that fits in GPU memory next to the model, and any warning."""
+    if not server_is_here(cfg):
+        return DEFAULT_CTX, "the server is on another machine, so its hardware is unknown here"
+    vram = sum(g["gb"] for g in hw["gpus"])
+    if not vram:
+        return 16384 if hw["ram_gb"] < 32 else DEFAULT_CTX, "no GPU found: the model will run on the CPU, slowly"
+    budget = vram * 0.92 - (1.0 if not hw["unified"] else 0)   # leave room for the desktop and the runtime
+    if cfg["kind"] == "lmstudio" and find_lms():
+        lms_budget = vram - 0.75   # LM Studio's estimate already counts its runtime; leave room for the desktop
+        for c in STEPS:
+            need = lms_estimate_gb(model, c)
+            if need is not None and need <= lms_budget:
+                return c, None
+        need = lms_estimate_gb(model, 16384)
+        if need:
+            return 16384, f"even 16k needs {need:.0f} GB but the GPUs have {vram:.0f} GB: it will spill into RAM and run slowly"
+    if cfg["kind"] == "ollama":
+        weights, per_1k, max_ctx = ollama_need(cfg, model)
+        if weights and weights > budget:
+            return 16384, f"the model alone is {weights:.0f} GB and the GPUs have {vram:.0f} GB: it will run partly on the CPU, slowly"
+        if weights and per_1k:
+            top = min(MAX_SUGGEST, max_ctx or MAX_SUGGEST)
+            fits = [c for c in STEPS if c <= top and weights + per_1k * c / 1024 <= budget]
+            return (fits[0], None) if fits else (16384, "little memory is left for context after the model")
+    return DEFAULT_CTX, None
+
+
+# ---------- models and context ----------
+
+def list_models(cfg):
+    base, kind = cfg["url"], cfg["kind"]
+    if kind == "lmstudio":
+        v0 = get(root(base) + "/api/v0/models") or {}
+        return [{"id": m["id"], "loaded": m.get("loaded_context_length") if m.get("state") == "loaded" else None,
+                 "max": m.get("max_context_length")} for m in v0.get("data", []) if m.get("type") in ("llm", "vlm")]
+    if kind == "ollama":
+        tags = get(root(base) + "/api/tags") or {}
+        return [{"id": m["name"], "loaded": None, "max": None} for m in tags.get("models", [])
+                if "embed" not in m["name"] and not re.search(r"-ctx\d+k", m["name"])]
+    data = (get(base.rstrip("/") + "/models") or {}).get("data", [])
+    return [{"id": m["id"], "loaded": None, "max": m.get("max_model_len")} for m in data if "embed" not in m["id"].lower()]
+
+
+def find_lms():
+    for name in ("lms", "lms.exe"):
+        p = shutil.which(name)
+        if p:
+            return p
+    for d in lmstudio_dirs():
+        for n in ("bin/lms", "bin/lms.exe"):
+            if os.path.exists(os.path.join(d, n)):
+                return os.path.join(d, n)
+    return None
+
+
+def ensure_lmstudio(cfg):
+    base, model, ctx = cfg["url"], cfg["model"], cfg["ctx"]
+    info = get(f"{root(base)}/api/v0/models/{model}") or {}
+    if info.get("state") == "loaded" and info.get("loaded_context_length") == ctx:
+        return ctx
+    lms = find_lms()
+    if lms:
+        cwd = "/mnt/c" if lms.startswith("/mnt/") else None   # lms.exe needs a Windows working directory
+        # No --ttl: a model loaded this way stays loaded. A model LM Studio loads on demand later
+        # would get its own default context, which is often 8k and too small for OpenCode.
+        load = lambda c: subprocess.run([lms, "load", model, "-c", str(c), "--parallel", "1", "-y"], cwd=cwd, capture_output=True, text=True)
+        if info.get("state") == "loaded":
+            subprocess.run([lms, "unload", model], cwd=cwd, capture_output=True)   # reload at the right context
+        say(f"loading {model} at {ctx} tokens in LM Studio")
+        r = load(ctx)
+        if r.returncode != 0:
+            say("that didn't fit: unloading the other models and trying again")
+            subprocess.run([lms, "unload", "--all"], cwd=cwd, capture_output=True)
+            r = load(ctx)
+        while r.returncode != 0 and ctx // 2 >= MIN_CTX:
+            ctx //= 2
+            say(f"still no room: trying {ctx} tokens")
+            r = load(ctx)
+        if r.returncode != 0:
+            die(f"LM Studio couldn't load {model}: {(r.stderr or r.stdout).strip()[-300:]}")
+    else:
+        # LM Studio on another machine: its REST API (0.4+) can load as well.
+        try:
+            http("POST", f"{root(base)}/api/v1/models/load", {"model": model, "context_length": ctx}, timeout=300)
+        except (urllib.error.URLError, OSError) as e:
+            die(f"can't load {model} at {ctx} tokens: no lms CLI here and LM Studio's REST load failed ({e}). "
+                f"Load it in LM Studio with a context of {ctx}.")
+    info = get(f"{root(base)}/api/v0/models/{model}") or {}
+    got = info.get("loaded_context_length")
+    if got and got != cfg["ctx"]:
+        say(f"loaded with {got} tokens instead of {cfg['ctx']}")
+        return got
+    if got and got < ctx:
+        say(f"warning: LM Studio loaded {model} with {got} tokens, not {ctx}")
+        return got
+    return ctx
+
+
+def ollama_name(model, ctx):
+    return f"{model.replace(':', '-').replace('/', '-')}-ctx{ctx // 1024}k"
+
+
+def ensure_ollama(cfg):
+    base, model, ctx = cfg["url"], cfg["model"], cfg["ctx"]
+    served = ollama_name(model, ctx)
+    names = {m["name"] for m in (get(root(base) + "/api/tags") or {}).get("models", [])}
+    if served not in names and served + ":latest" not in names:
+        say(f"creating Ollama model {served} ({model} with num_ctx {ctx})")
+        try:
+            http("POST", root(base) + "/api/create", {"model": served, "from": model, "parameters": {"num_ctx": ctx}, "stream": False}, timeout=600)
+        except urllib.error.HTTPError:
+            # Ollama before 0.5.5 only takes a Modelfile.
+            http("POST", root(base) + "/api/create", {"name": served, "modelfile": f"FROM {model}\nPARAMETER num_ctx {ctx}", "stream": False}, timeout=600)
+    cfg["served"] = served
+    return ctx
+
+
+def ensure_fixed(cfg):
+    """Servers whose context is set when they start: read it, don't change it."""
+    base, kind = cfg["url"], cfg["kind"]
+    got = None
+    if kind == "llamacpp":
+        p = get(root(base) + "/props") or {}
+        got = (p.get("default_generation_settings") or {}).get("n_ctx") or p.get("n_ctx")
+        hint = "restart llama-server with -c <tokens> (and --jinja for tool calls)"
+    elif kind == "vllm":
+        got = next((m.get("max_model_len") for m in (get(base.rstrip("/") + "/models") or {}).get("data", []) if m.get("id") == cfg["model"]), None)
+        hint = "restart vLLM with --max-model-len <tokens>"
+    if not got:
+        return cfg["ctx"]
+    if got < MIN_CTX:
+        say(f"warning: the server gives this model only {got} tokens; OpenCode needs at least {MIN_CTX}: {hint}")
+    return int(got)
+
+
+def ensure(cfg):
+    if cfg["kind"] == "lmstudio":
+        return ensure_lmstudio(cfg)
+    if cfg["kind"] == "ollama":
+        return ensure_ollama(cfg)
+    return ensure_fixed(cfg)
+
+
+# ---------- config files ----------
+
+def load_cfg():
+    try:
+        return json.load(open(CONF))
+    except (OSError, ValueError):
+        die("not set up yet: run `local-llm setup`")
+
+
+def save_cfg(cfg):
+    os.makedirs(CONF_DIR, exist_ok=True)
+    with open(CONF, "w") as f:
+        json.dump(cfg, f, indent=2)
+        f.write("\n")
+
+
+def oc_model(cfg):
+    return "local/" + (cfg.get("served") or cfg["model"])
+
+
+def sync_opencode(cfg, first=False):
+    """Write provider "local" into opencode.json. Other providers and settings are kept."""
+    os.makedirs(OC_DIR, exist_ok=True)
+    try:
+        text = open(OC_CONF).read()
+    except OSError:
+        text = ""
+    try:
+        d = json.loads(text) if text.strip() else {}
+    except ValueError:
+        say(f"{OC_CONF} isn't plain JSON (comments?), so it was left alone. Add this provider by hand:")
+        print(json.dumps({"provider": {"local": provider_block(cfg)}}, indent=2))
+        return
+    before = json.dumps(d, sort_keys=True)
+    d.setdefault("$schema", "https://opencode.ai/config.json")
+    d.setdefault("provider", {})["local"] = provider_block(cfg)
+    for key in ("model", "small_model"):
+        cur = d.get(key, "")
+        if not cur or cur.startswith("local/") or cur.split("/", 1)[0] not in d["provider"]:
+            d[key] = oc_model(cfg)
+    if first:
+        # Settings that make a local model work far better; kept if you set your own.
+        d.setdefault("tool_output", {"max_lines": 400, "max_bytes": 24000})   # one big read can't fill the context
+        perm = d.setdefault("permission", {})
+        perm.setdefault("skill", {"*": "deny", "executing-plans": "allow", "verification-before-completion": "allow",
+                                  "karpathy-guidelines": "allow", "systematic-debugging": "allow"})   # every listed skill costs prompt
+        for tool in ("webfetch", "websearch", "task"):
+            perm.setdefault(tool, "deny")
+        d.setdefault("agent", {}).setdefault("build", {}).setdefault("steps", 80)
+        ins = d.setdefault("instructions", [])
+        if EXECUTOR_RULES not in ins:
+            ins.append(EXECUTOR_RULES)
+        d.setdefault("autoupdate", False)
+        d.setdefault("share", "disabled")
+    if json.dumps(d, sort_keys=True) == before:
+        return
+    if text and not os.path.exists(OC_CONF + ".before-local-coder"):
+        open(OC_CONF + ".before-local-coder", "w").write(text)
+    with open(OC_CONF, "w") as f:
+        json.dump(d, f, indent=2)
+        f.write("\n")
+
+
+def provider_block(cfg):
+    mid = cfg.get("served") or cfg["model"]
+    return {
+        "npm": "@ai-sdk/openai-compatible",
+        "name": f"Local ({NAMES.get(cfg['kind'], cfg['kind'])})",
+        "options": {"baseURL": cfg["url"], "apiKey": cfg.get("api_key", "local")},
+        "models": {mid: {"name": f"{cfg['model']} ({cfg['ctx'] // 1024}k, local)", "tools": True,
+                         "limit": {"context": cfg["ctx"], "output": min(8192, cfg["ctx"] // 4)}}},
+    }
+
+
+def reachable(url):
+    return isinstance(get(url.rstrip("/") + "/models", 3), dict)
+
+
+def refresh_url(cfg):
+    """WSL's address for the Windows host can change after a reboot: find it again."""
+    if reachable(cfg["url"]):
+        return True
+    if cfg.get("auto_host"):
+        h = wsl_host()
+        if h:
+            new = re.sub(r"//[^:/]+", "//" + h, cfg["url"], count=1)
+            if new != cfg["url"] and reachable(new):
+                cfg["url"] = new
+                return True
+    return False
+
+
+# ---------- commands ----------
+
+def ask(prompt, default, yes):
+    if yes or not sys.stdin.isatty():
+        return default
+    a = input(f"{prompt} [{default}]: ").strip()
+    return a or default
+
+
+def pick(title, items, label, default_i, yes):
+    print(title, file=sys.stderr)
+    for i, it in enumerate(items, 1):
+        print(f"  {i}) {label(it)}", file=sys.stderr)
+    while True:
+        a = ask("Pick one", str(default_i + 1), yes)
+        if a.isdigit() and 1 <= int(a) <= len(items):
+            return items[int(a) - 1]
+        print("  type a number from the list", file=sys.stderr)
+
+
+def too_small(cfg):
+    if cfg["ctx"] < MIN_CTX:
+        die(f"not ready: {cfg['ctx']} tokens of context is too small for OpenCode (its own prompt is about 8k). "
+            f"Give the model at least {MIN_CTX}, then run `local-llm ready`.", 1)
+
+
+def cmd_setup(a):
+    old = {}
+    try:
+        old = json.load(open(CONF))
+    except (OSError, ValueError):
+        pass
+    if a.url:
+        url = a.url.rstrip("/")
+        url = url if url.endswith("/v1") else url + "/v1"
+        if not reachable(url):
+            die(f"nothing answers at {url}/models")
+        server = {"url": url, "where": "given", "kind": kind_of(url), "auto_host": False}
+    else:
+        servers = discover()
+        if not servers:
+            die("no local model server found. Start one (LM Studio, Ollama, llama-server, vLLM...) and run this again, "
+                "or pass --url http://host:port/v1. From WSL, the server must listen on all interfaces "
+                "(LM Studio: 'Serve on Local Network'; Ollama on Windows: OLLAMA_HOST=0.0.0.0).")
+        di = next((i for i, s in enumerate(servers) if s["url"] == old.get("url")), 0)
+        server = pick("Local model servers found:", servers,
+                      lambda s: f"{NAMES[s['kind']]:<24} {s['url']}  ({s['where']})", di, a.yes)
+    cfg = {"url": server["url"], "kind": server["kind"], "auto_host": server["auto_host"], "api_key": os.environ.get("LLM_API_KEY", "local")}
+    models = list_models(cfg)
+    if not models:
+        die(f"{NAMES[cfg['kind']]} at {cfg['url']} has no chat models. Download one first.")
+    if a.model:
+        if a.model not in [m["id"] for m in models]:
+            die(f"no model {a.model!r}; it has: {', '.join(m['id'] for m in models)}")
+        model = next(m for m in models if m["id"] == a.model)
+    else:
+        di = next((i for i, m in enumerate(models) if m["id"] == old.get("model")),
+                  next((i for i, m in enumerate(models) if m["loaded"]), 0))
+        model = pick(f"Models on {NAMES[cfg['kind']]}:", models,
+                     lambda m: m["id"] + (f"  (loaded, {m['loaded']} tokens)" if m["loaded"] else ""), di, a.yes)
+    cfg["model"] = model["id"]
+    if cfg["kind"] in ("llamacpp", "vllm") and not a.ctx:
+        cfg["ctx"] = DEFAULT_CTX
+        cfg["ctx"] = ensure_fixed(cfg)
+        say(f"context is set by the server: {cfg['ctx']} tokens")
+    else:
+        hw = detect_hw()
+        say(f"hardware: {describe_hw(hw)}")
+        busy = sum(g["used_gb"] for g in hw["gpus"])
+        if busy > 2 and server_is_here(cfg):
+            say(f"note: {busy:.0f} GB of GPU memory is in use right now (maybe this model, or another program); "
+                "the suggestion assumes the coding model can have the GPUs to itself")
+        suggested, warn = (a.ctx, None) if a.ctx else suggest_ctx(cfg, cfg["model"], hw)
+        if warn:
+            say(f"note: {warn}")
+        if not a.ctx:
+            say(f"suggested context: {suggested} tokens")
+        default = a.ctx or (old.get("ctx") if old.get("model") == cfg["model"] else None) or suggested
+        while True:
+            c = str(ask("Context length in tokens (more needs more GPU memory)", str(default), a.yes or bool(a.ctx)))
+            if c.isdigit() and int(c) >= MIN_CTX:
+                break
+            print(f"  a whole number of at least {MIN_CTX}", file=sys.stderr)
+            default = DEFAULT_CTX
+        cfg["ctx"] = int(c)
+        cfg["ctx"] = ensure(cfg)
+    save_cfg(cfg)
+    sync_opencode(cfg, first=True)
+    too_small(cfg)
+    say(f"ready: {NAMES[cfg['kind']]} {cfg['url']}, model {oc_model(cfg)}, {cfg['ctx']} tokens")
+    say(f"config: {CONF}; OpenCode: {OC_CONF}")
+
+
+def cmd_ready(_a):
+    cfg = load_cfg()
+    if not refresh_url(cfg):
+        die(f"{NAMES.get(cfg['kind'], cfg['kind'])} isn't answering at {cfg['url']}. Start it, or run `local-llm setup`.")
+    ctx = ensure(cfg)
+    if ctx != cfg["ctx"]:
+        cfg["ctx"] = ctx
+    save_cfg(cfg)
+    sync_opencode(cfg)
+    too_small(cfg)
+    say(f"ready: {cfg.get('served') or cfg['model']} at {cfg['ctx']} tokens ({NAMES.get(cfg['kind'], cfg['kind'])})")
+
+
+def cmd_model(_a):
+    print(oc_model(load_cfg()))
+
+
+def cmd_status(_a):
+    cfg = load_cfg()
+    print(json.dumps(cfg, indent=2))
+    print("server answering:", reachable(cfg["url"]))
+    for m in list_models(cfg):
+        if m["id"] == cfg["model"]:
+            print("server reports:", json.dumps(m))
+
+
+def main():
+    p = argparse.ArgumentParser(prog="local-llm", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("setup", help="find a server, pick a model, write the config")
+    s.add_argument("--url", help="server address, e.g. http://192.168.1.20:11434/v1")
+    s.add_argument("--model", help="model id as the server lists it")
+    s.add_argument("--ctx", type=int, help="context length in tokens")
+    s.add_argument("--yes", "-y", action="store_true", help="take the defaults, ask nothing")
+    s.set_defaults(fn=cmd_setup)
+    sub.add_parser("ready", help="make sure the model is up with its context").set_defaults(fn=cmd_ready)
+    sub.add_parser("model", help="print the OpenCode model id").set_defaults(fn=cmd_model)
+    sub.add_parser("status", help="show config and server state").set_defaults(fn=cmd_status)
+    a = p.parse_args()
+    try:
+        a.fn(a)
+    except KeyboardInterrupt:
+        sys.exit(130)
+    except (urllib.error.URLError, OSError) as e:
+        die(f"server error: {e}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# OpenCode on your local model. `local-llm ready` checks the server and makes sure the model
+# has its context (loading it, if the server can) before OpenCode starts.
+# Set up the server and model once with `local-llm setup`. Env: OPENCODE_BIN.
+set -uo pipefail
+here=$(dirname "$(readlink -f "$0")")
+# OpenCode: $OPENCODE_BIN, PATH, or where its installers put it (PATH is short when Herdr starts programs).
+oc="${OPENCODE_BIN:-$(command -v opencode || ls "$HOME/.opencode/bin/opencode" "$HOME/.local/bin/opencode" /opt/homebrew/bin/opencode /usr/local/bin/opencode 2>/dev/null | head -1)}"
+[ -n "$oc" ] || { echo "OpenCode isn't installed: curl -fsSL https://opencode.ai/install | bash" >&2; exit 2; }
+printf '\033[38;2;229;164;69m⚡ checking local model …\033[0m\n'
+if "$here/local-llm" ready; then
+  exec "$oc" -m "$("$here/local-llm" model)" "$@"
+fi
+printf 'The local model is not ready (see above). Starting OpenCode anyway.\n'
+exec "$oc" "$@"

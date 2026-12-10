@@ -1,21 +1,24 @@
 #!/usr/bin/env bash
-# Run a plan with the local model: llm-exec <plan.md> [model]
+# Run a plan with the local model: llm-exec <plan.md>   (model and server: `local-llm setup`)
 # Run from the repo root (ideally a git worktree). Prints the diff stat afterwards for review.
 #
 # Plans with "- [ ]" checkbox steps are resumable: the model ticks each step once its check
 # passes, and when a session ends with steps left (context overflow, an error, or it just
 # stopped) a fresh session continues from the first unticked step. A "## Final check"
 # section with a sh code block is run at the end, so a false "done" still fails.
-# Env: LLM_EXEC_ROUNDS (extra sessions, default 3), LLM_EXEC_CTX (context, default per model).
+# Env: LLM_EXEC_ROUNDS (extra sessions, default 3).
 set -uo pipefail
-PLAN="${1:?usage: llm-exec <plan.md> [model]}"; MODEL="${2:-qwen/qwen3.8-27b}"
-CTX=40960; [ "$MODEL" = "qwen3-coder-30b-a3b-instruct" ] && CTX=65536
-CTX="${LLM_EXEC_CTX:-$CTX}"; ROUNDS="${LLM_EXEC_ROUNDS:-3}"
+PLAN="${1:?usage: llm-exec <plan.md>}"; ROUNDS="${LLM_EXEC_ROUNDS:-3}"
 [ -f "$PLAN" ] || { echo "llm-exec: no such plan: $PLAN" >&2; exit 2; }
 PLAN=$(realpath "$PLAN")
 ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "llm-exec: run inside a git repo" >&2; exit 2; }
 cd "$ROOT"
-"$(dirname "$(readlink -f "$0")")/llm-up" "$MODEL" "$CTX" || exit 2
+here=$(dirname "$(readlink -f "$0")")
+# OpenCode: $OPENCODE_BIN, PATH, or where its installers put it (PATH is short when Herdr starts programs).
+oc="${OPENCODE_BIN:-$(command -v opencode || ls "$HOME/.opencode/bin/opencode" "$HOME/.local/bin/opencode" /opt/homebrew/bin/opencode /usr/local/bin/opencode 2>/dev/null | head -1)}"
+[ -n "$oc" ] || { echo "OpenCode isn't installed: curl -fsSL https://opencode.ai/install | bash" >&2; exit 2; }
+"$here/local-llm" ready || exit 2
+MODEL=$("$here/local-llm" model)
 
 # The model edits a copy inside the repo (opencode refuses files outside it), kept out of git.
 WORK=.llm-exec-plan.md
@@ -30,7 +33,7 @@ tick="Progress is tracked in $WORK (in the repo root): as soon as a step's verif
 first="You are the executor for the implementation plan below, written by a senior engineer. $rules"
 resumable=0; [ "$(left)" -gt 0 ] && { resumable=1; first="$first $tick"; }
 
-run() { opencode run -m "lmstudio/$MODEL" "$1" </dev/null || echo "llm-exec: opencode exited with $?" >&2; }
+run() { "$oc" run -m "$MODEL" "$1" </dev/null || echo "llm-exec: opencode exited with $?" >&2; }
 start=$(date +%s)
 echo "llm-exec: session 1"
 run "$first When done, reply with the verification output summary.
