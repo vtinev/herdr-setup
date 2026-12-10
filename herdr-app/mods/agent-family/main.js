@@ -186,18 +186,28 @@ export default class AgentFamily extends View {
   // Match in-process subagents (Claude Task / Antigravity invoke_subagent) to their parent agent card
   matchInProcessSubs(list, allPanes) {
     const paneById = new Map(allPanes.map(p => [p.pane, p]));
+    const norm = (p) => (p || "").replace(/\\/g, "/").replace(/\/+$/, "");
+    const isHomeOrRoot = (p) => p.split("/").filter(Boolean).length < 2 || /^([A-Za-z]:)?\/(home|Users)\/[^/]+$/i.test(p);
     const byAgent = new Map();
     const unmatched = [];
     for (const sub of this.inProcessSubs) {
-      let owner = list.find(a => {
-        const key = (a.program?.key || a.program?.name || "").toLowerCase();
-        if (!key.includes(sub.engine)) return false;
-        const cwd = paneById.get(a.pane)?.cwd || "";
-        return sub.cwd && cwd && (sub.cwd === cwd || sub.cwd.startsWith(cwd + "/") || cwd.startsWith(sub.cwd + "/"));
-      });
-      if (!owner) {
-        owner = list.find(a => a.status === "working" && (a.program?.key || a.program?.name || "").toLowerCase().includes(sub.engine))
-          || list.find(a => (a.program?.key || a.program?.name || "").toLowerCase().includes(sub.engine));
+      const candidates = list.filter(a => (a.program?.key || a.program?.name || "").toLowerCase().includes(sub.engine));
+      const subCwd = norm(sub.cwd);
+      let owner = null;
+      if (subCwd) {
+        let bestScore = 0;
+        for (const a of candidates) {
+          const cwd = norm(paneById.get(a.pane)?.cwd);
+          if (!cwd) continue;
+          let score = 0;
+          if (subCwd === cwd) score = 100000;
+          else if (subCwd.startsWith(cwd + "/") && !isHomeOrRoot(cwd)) score = 1000 + cwd.length;
+          else if (cwd.startsWith(subCwd + "/") && !isHomeOrRoot(subCwd)) score = 1000 + subCwd.length;
+          if (score && a.status === "working") score += 0.5;
+          if (score > bestScore) { bestScore = score; owner = a; }
+        }
+      } else {
+        owner = candidates.find(a => a.status === "working") || (candidates.length === 1 ? candidates[0] : null);
       }
       if (owner) {
         if (!byAgent.has(owner.address)) byAgent.set(owner.address, []);
