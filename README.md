@@ -19,7 +19,7 @@ Open-source **Amber Phosphor** layout, themes, and 10 native GPUI workspace mods
 | **Session Reader for Memex** (`memex`) | [`herdr-app/mods/memex/`](herdr-app/mods/memex) | Unofficial native GPUI browser for nicosuave's [`memex`](https://github.com/nicosuave/memex): cross-agent BM25 search (`/` to focus), formatted selectable Markdown turns (`TextView.markdown`), expandable long turns, and 1-click session resume/transfer. |
 | **`plan-quotas`** | [`herdr-app/mods/plan-quotas/`](herdr-app/mods/plan-quotas) | A card for every agent Herdr supports that you have installed, with limits, reset times and a forecast where the agent shares them. A small sidebar box keeps the tightest limits in view. |
 | **`system-load`** | [`herdr-app/mods/system-load/`](herdr-app/mods/system-load) | CPU, GPU and RAM use with small live graphs at the right of the bottom bar. Click it for a panel with 2-minute graphs, per-thread load, GPU memory, temperature and power. Windows and Linux. |
-| **Local Coder (WSL / LM Studio)** | [`wsl/`](wsl) | Optional OpenCode wrapper (`local-coder`) that automatically swaps/loads a configured local LM Studio model before launching OpenCode. |
+| **Local Coder (WSL / LM Studio)** | [`wsl/`](wsl) | OpenCode on a local LM Studio model: `local-coder` loads the model at the right context, a plugin shows OpenCode in Herdr's Agents list, and `llm-exec` runs a plan written by a stronger model, resuming in a fresh session until every step is done. |
 
 Full architectural specification and agent build recipe: [`herdr-app/RECIPE.md`](herdr-app/RECIPE.md).
 
@@ -83,7 +83,7 @@ Both **`memex`** and **`plan-quotas`** register Command Palette actions (`Ctrl+S
 - **[`memex` CLI](https://github.com/nicosuave/memex)** is required for the **Session Reader** tab (`memex index` builds your initial search index).
 - **Companion community mods:** `tools-menu` automatically detects and surfaces [Skillshare](https://github.com/runkids/skillshare) when a `#skillshare-panel` node is present in your layout, and [Herdr Insights](https://herdr.dev/mods) when `"tools-menu.insights": true` is set in `shared.json`.
 - **Windows close button behavior:** `tabs-plus` minimizes to the taskbar on `×` on Windows by default; set `"tabs-plus.closeMinimizes": false` in `shared.json` to close the window instead.
-- **Local Coder (`wsl/local-coder`):** Copy `wsl/local-coder` to `~/.local/bin/local-coder`, merge `wsl/opencode.json` into your OpenCode config (`LM_STUDIO_BASE_URL`, `LM_STUDIO_API_KEY`), and optionally set `LOCAL_CODER_MODEL` / `LMS_BIN`.
+- **Local Coder (`wsl/`):** see [`wsl/README.md`](wsl/README.md) for what goes where, LM Studio's default context setting, and how `llm-exec` plans resume.
 
 ## License
 

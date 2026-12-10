@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Run a plan with the local model: llm-exec <plan.md> [model]
+# Run from the repo root (ideally a git worktree). Prints the diff stat afterwards for review.
+#
+# Plans with "- [ ]" checkbox steps are resumable: the model ticks each step once its check
+# passes, and when a session ends with steps left (context overflow, an error, or it just
+# stopped) a fresh session continues from the first unticked step. A "## Final check"
+# section with a sh code block is run at the end, so a false "done" still fails.
+# Env: LLM_EXEC_ROUNDS (extra sessions, default 3), LLM_EXEC_CTX (context, default per model).
+set -uo pipefail
+PLAN="${1:?usage: llm-exec <plan.md> [model]}"; MODEL="${2:-qwen/qwen3.8-27b}"
+CTX=40960; [ "$MODEL" = "qwen3-coder-30b-a3b-instruct" ] && CTX=65536
+CTX="${LLM_EXEC_CTX:-$CTX}"; ROUNDS="${LLM_EXEC_ROUNDS:-3}"
+[ -f "$PLAN" ] || { echo "llm-exec: no such plan: $PLAN" >&2; exit 2; }
+PLAN=$(realpath "$PLAN")
+ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "llm-exec: run inside a git repo" >&2; exit 2; }
+cd "$ROOT"
+"$(dirname "$(readlink -f "$0")")/llm-up" "$MODEL" "$CTX" || exit 2
+
+# The model edits a copy inside the repo (opencode refuses files outside it), kept out of git.
+WORK=.llm-exec-plan.md
+EXCL=$(git rev-parse --git-path info/exclude); mkdir -p "$(dirname "$EXCL")"
+grep -qxF "/$WORK" "$EXCL" 2>/dev/null || echo "/$WORK" >> "$EXCL"
+[ "$PLAN" = "$ROOT/$WORK" ] || cp "$PLAN" "$WORK"
+left() { grep -cE '^[[:space:]]*[-*] \[ \]' "$WORK"; }
+done_() { grep -cE '^[[:space:]]*[-*] \[[xX]\]' "$WORK"; }
+
+rules="Follow it exactly: change only the files it names, run every verification command it lists, and fix your code until they all pass. Do not commit."
+tick="Progress is tracked in $WORK (in the repo root): as soon as a step's verification passes, change that step's '- [ ]' to '- [x]' in $WORK. Editing $WORK is always allowed. Never tick a step whose check you did not see pass."
+first="You are the executor for the implementation plan below, written by a senior engineer. $rules"
+resumable=0; [ "$(left)" -gt 0 ] && { resumable=1; first="$first $tick"; }
+
+run() { opencode run -m "lmstudio/$MODEL" "$1" </dev/null || echo "llm-exec: opencode exited with $?" >&2; }
+start=$(date +%s)
+echo "llm-exec: session 1"
+run "$first When done, reply with the verification output summary.
+
+$(cat "$WORK")"
+
+round=0; stuck=0
+while [ "$resumable" = 1 ] && [ "$(left)" -gt 0 ] && [ "$round" -lt "$ROUNDS" ]; do
+  round=$((round + 1)); before=$(done_)
+  echo; echo "llm-exec: $(left) step(s) left, starting fresh session $((round + 1))"
+  run "You are continuing an implementation plan that an earlier session started and could not finish. $rules
+Steps marked [x] are done and verified: do not redo them; their changes are already in the working tree (run 'git diff' if you need to see them). A step that is not ticked may be half done: check the files before editing. Start at the first unticked step. $tick When done, reply with the verification output summary.
+
+$(cat "$WORK")"
+  if [ "$(done_)" -le "$before" ]; then stuck=$((stuck + 1)); else stuck=0; fi
+  [ "$stuck" -ge 2 ] && { echo "llm-exec: two sessions in a row ticked nothing, stopping" >&2; break; }
+done
+
+# The plan's own final check, run here so the model's summary is never the last word.
+status=0
+check=$(awk '/^#+[[:space:]]+Final check/{f=1;next} f&&/^#/{exit} f&&/^```/{if(c){exit}c=1;next} f&&c' "$WORK")
+if [ -n "$check" ]; then
+  echo; echo "llm-exec: running the plan's final check"
+  if bash -c "set -e; $check"; then echo "llm-exec: final check PASSED"; else echo "llm-exec: final check FAILED" >&2; status=1; fi
+fi
+if [ "$resumable" = 1 ]; then
+  [ "$(left)" -gt 0 ] && { echo "llm-exec: $(left) step(s) still unticked" >&2; status=1; }
+  [ "$PLAN" = "$ROOT/$WORK" ] || cp "$WORK" "$PLAN"   # the ticks go back to your plan
+  echo "llm-exec: ticked $(done_), left $(left) (see $PLAN)"
+fi
+[ "$PLAN" = "$ROOT/$WORK" ] || rm -f "$WORK"
+echo; echo "llm-exec: finished in $(( $(date +%s) - start ))s after $((round + 1)) session(s). Changes to review:"
+git status --short; git diff --stat
+exit "$status"
