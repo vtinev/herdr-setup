@@ -2,12 +2,16 @@
 // Placed as a block: { "mod": "system-load" }. A click opens the details above it (props { details: true }).
 // A small helper (sampler.ps1 on Windows, sampler.sh on Linux) reads the numbers every 2 seconds
 // and writes them to ~/.cache/herdr-system-load/now.json. Every copy of this mod reads that file.
+// On Windows it always reads Windows, even when Herdr runs its terminals in WSL: the WSL VM's own
+// numbers are not "this computer", and the figures should match Task Manager.
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { appHome, checking, exec, home, openOverlay, props, readTextFile, settings, theme, window } from "herdr";
 
 const WIDTH = 360;
-const onWindows = () => window()?.platform === "windows" && !settings().wsl;
+const onWindows = () => window()?.platform === "windows";
+// Older than this, the numbers are not shown: a helper that stopped must not leave old figures up.
+const STALE_MS = 15000;
 const join = (...parts) => parts.join(onWindows() ? "\\" : "/");
 const nowFile = () => join(home(), ".cache", "herdr-system-load", "now.json");
 
@@ -24,16 +28,25 @@ async function read() {
 // Returns a message only when this system has no helper.
 async function keepSampling(cx) {
   const dir = join(appHome(), "mods", "system-load");
-  const linux = window()?.platform === "linux" || Boolean(settings().wsl);
-  if (!onWindows() && !linux) return "System load isn't available on this system yet";
+  if (!onWindows() && window()?.platform !== "linux") return "System load isn't available on this system yet";
+  // With terminals in WSL, Herdr may start programs inside WSL, where only the full path reaches Windows PowerShell.
+  const shells = ["powershell.exe", "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"];
   for (;;) {
     const last = await read();
     if (last && Date.now() - last.at < 6000) { await cx.sleep(4000); continue; }
+    // Every copy of the mod (one per window) gets here at once; a random pause lets one helper win.
+    await cx.sleep(500 + Math.random() * 4000);
+    const again = await read();
+    if (again && Date.now() - again.at < 6000) continue;
     const started = Date.now();
     try {
       if (onWindows()) {
-        await exec("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden",
-          "-File", join(dir, "sampler.ps1"), "-Out", nowFile()], { timeout: 600000 });
+        const args = ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden",
+          "-File", join(dir, "sampler.ps1"), "-Out", nowFile()];
+        for (const shell of shells) {
+          const ran = await exec(shell, args, { timeout: 600000 }).catch(() => null);
+          if (ran && Date.now() - started > 30000) break; // It ran for a while: it worked.
+        }
       } else {
         await exec("sh", [join(dir, "sampler.sh"), nowFile()], { timeout: 600000 });
       }
@@ -69,7 +82,11 @@ export default class SystemLoad extends View {
     this.problem = null;
     if (checking()) return;
     if (!this.details) cx.spawn(async (cx) => { this.problem = await keepSampling(cx); cx.notify(); });
-    const tick = async (cx) => { const d = await read(); if (d) { this.data = d; cx.notify(); } };
+    const tick = async (cx) => {
+      const d = await read();
+      this.data = d && Date.now() - d.at < STALE_MS ? d : null;
+      cx.notify();
+    };
     cx.spawn(tick);
     cx.timer.every(2000, (cx) => { if (window()?.visible !== false) cx.spawn(tick); });
   }
