@@ -1,0 +1,60 @@
+#!/usr/bin/env sh
+# Keeps an Open WebUI container in step with Local Coder. `local-llm` runs it
+# after every model switch (install.sh links it into on-switch.d when an
+# open-webui container exists). It:
+#   - shows only the active model in Open WebUI's model list (connection 0) and
+#     makes it the default, so a chat can't load a second model next to it;
+#   - turns on web search through local-searxng when that container runs.
+# Restarts Open WebUI only when a setting changed. Backs up webui.db first.
+# Env from local-llm: LOCAL_LLM_MODEL (model id as the server knows it).
+# Run by hand: LOCAL_LLM_MODEL=<id> hooks/openwebui
+set -eu
+c=${OPENWEBUI_CONTAINER:-open-webui}
+docker container inspect "$c" >/dev/null 2>&1 || exit 0
+model=${LOCAL_LLM_MODEL:?LOCAL_LLM_MODEL is not set}
+search=""
+if docker container inspect local-searxng >/dev/null 2>&1 &&
+   [ "$(docker container inspect -f '{{.State.Running}}' local-searxng)" = true ]; then
+  search="http://local-searxng:8080/search?q=<query>"
+fi
+changed=$(docker exec -i -e MODEL="$model" -e SEARCH="$search" "$c" python3 - <<'PY'
+import json, os, shutil, sqlite3, time
+db = "/app/backend/data/webui.db"
+want = {
+    "openai.api_configs": {"0": {"enable": True, "model_ids": [os.environ["MODEL"]]}},
+    "ui.default_models": os.environ["MODEL"],
+}
+if os.environ["SEARCH"]:
+    want.update({
+        "web.search.enable": True,
+        "web.search.engine": "searxng",
+        "web.search.searxng_query_url": os.environ["SEARCH"],
+        "web.search.result_count": 5,
+    })
+con = sqlite3.connect(db)
+# The column has numeric affinity: numbers come back as numbers, the rest as JSON text.
+have = {k: json.loads(v) if isinstance(v, str) else v for k, v in con.execute("select key, value from config")}
+todo = {}
+for key, value in want.items():
+    if key == "openai.api_configs":
+        merged = dict(have.get(key) or {})
+        merged["0"] = {**merged.get("0", {}), **value["0"]}
+        value = merged
+    if have.get(key) != value:
+        todo[key] = value
+if todo:
+    shutil.copy(db, f"{db}.before-local-coder-{int(time.time())}")
+    for key, value in todo.items():
+        cur = con.execute("update config set value = ?, updated_at = ? where key = ?", (json.dumps(value), int(time.time()), key))
+        if cur.rowcount == 0:
+            con.execute("insert into config (key, value, updated_at) values (?, ?, ?)", (key, json.dumps(value), int(time.time())))
+    con.commit()
+print(" ".join(todo))
+PY
+)
+if [ -n "$changed" ]; then
+  echo "openwebui: updated $changed; restarting $c"
+  docker restart "$c" >/dev/null
+else
+  echo "openwebui: already set for $model"
+fi

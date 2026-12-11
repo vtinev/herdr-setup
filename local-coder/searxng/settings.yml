@@ -1,0 +1,19 @@
+# SearXNG for Local Coder: a private metasearch engine on this machine, used
+# by Open WebUI's web search and OpenCode's web_search tool. Everything not
+# set here comes from SearXNG's defaults.
+use_default_settings: true
+
+general:
+  instance_name: local-search
+
+search:
+  safe_search: 0
+  # json is what Open WebUI and the OpenCode tool read.
+  formats: [html, json]
+
+server:
+  # Set from SEARXNG_SECRET by the web-search script.
+  secret_key: "change-me"
+  limiter: false
+  image_proxy: false
+  public_instance: false

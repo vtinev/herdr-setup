@@ -33,6 +33,8 @@ tick="Progress is tracked in $WORK (in the repo root): as soon as a step's verif
 first="You are the executor for the implementation plan below, written by a senior engineer. $rules"
 resumable=0; [ "$(left)" -gt 0 ] && { resumable=1; first="$first $tick"; }
 
+# No web while running unattended: a fetched page could carry instructions, and the plan has what it needs.
+export OPENCODE_PERMISSION='{"webfetch":"deny","websearch":"deny","web_search":"deny"}'
 run() { "$oc" run -m "$MODEL" "$1" </dev/null || echo "llm-exec: opencode exited with $?" >&2; }
 start=$(date +%s)
 echo "llm-exec: session 1"

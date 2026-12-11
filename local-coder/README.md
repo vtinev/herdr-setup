@@ -14,8 +14,35 @@ git clone https://github.com/vtinev/herdr-setup && cd herdr-setup/local-coder &&
 The installer finds the model servers running on this machine (and, from WSL, on Windows),
 asks which model to use, suggests a context size for your hardware, and writes OpenCode's
 config. Then run `local-coder`, or hand it a plan with `llm-exec plan.md`. Run `./install.sh`
-again any time: after a `git pull`, or to switch server or model (`local-llm setup` does
-just the second part).
+again any time: after a `git pull`, or to switch server (`local-llm setup` does just that).
+
+## Switching models
+
+```sh
+local-llm use                      # list the server's models; * marks the active one
+local-llm use qwen/qwen3.8-27b     # switch
+```
+
+A switch unloads the model used before, loads the new one at a context that fits, and points
+OpenCode at it, so two models never share the GPU (when they do, one spills into system RAM and
+replies get many times slower). Other apps follow through hooks in
+`~/.config/local-coder/on-switch.d/`: the installer adds one for Open WebUI when an `open-webui`
+container runs, which lists only the active model there and makes it the default. Open OpenCode
+windows keep the model they started with: close them and start `local-coder` again after a switch.
+
+## Web search
+
+`web-search up` runs [SearXNG](https://docs.searxng.org) in Docker on `127.0.0.1:8888` (the
+installer does this when Docker is present; skip with `LOCAL_CODER_NO_WEB=1`). It's a private
+metasearch engine: no API key, nothing sent to a paid search service.
+
+- **OpenCode:** a `web_search` tool (titles, URLs, snippets) and the built-in `webfetch` to read
+  a page. Both ask before each use. OpenCode's own `websearch` stays off: it sends queries to an
+  outside service.
+- **Open WebUI:** the hook turns on its web search through SearXNG (`http://local-searxng:8080`
+  on the Docker network `llm`), so results go through its RAG retrieval and reranker.
+- **llm-exec:** no web at all. A fetched page could carry instructions, the model runs shell
+  commands unattended, and a plan already holds what it needs.
 
 Needs Python 3.8+ and [OpenCode](https://opencode.ai). For a server on another machine:
 `./install.sh --url http://192.168.1.20:11434`. Without questions: `--yes`, `--model ID`, `--ctx N`.
@@ -47,9 +74,12 @@ address for Windows can change after a reboot; `local-llm ready` finds it again.
 
 | File | Linked into | What it does |
 |---|---|---|
-| `local-llm` | `~/.local/bin/` | `setup`, `ready`, `model`, `status`: finds servers, picks the model, keeps its context right. |
+| `local-llm` | `~/.local/bin/` | `setup`, `use`, `ready`, `model`, `status`: finds servers, picks and switches the model, keeps its context right. |
 | `local-coder` | `~/.local/bin/` | `local-llm ready`, then OpenCode on that model. Herdr's "Local Coder" program runs this. |
 | `llm-exec` | `~/.local/bin/` | Hands a plan file to the local model and keeps going until it's done (below). |
+| `web-search` | `~/.local/bin/` | `up`, `down`, `status` for the local SearXNG (above). |
+| `opencode/tool/web_search.ts` | `~/.config/opencode/tool/` (copied) | OpenCode's `web_search` tool. |
+| `hooks/openwebui` | `~/.config/local-coder/on-switch.d/` (if Open WebUI runs) | Keeps Open WebUI on the active model, turns on its web search. Backs up `webui.db` before a change. |
 | `opencode/local-executor.md` | `~/.config/opencode/` | Five rules for the executor: stay in scope, never weaken checks. |
 | `opencode/plugin/herdr-status.js` | `~/.config/opencode/plugin/` | Reports OpenCode's status to Herdr, so it shows in the Agents list. |
 | `skills/plans-for-local-models/` | your skills folder (or skillshare) | How the planning model should write plans for the local model. |
@@ -57,7 +87,8 @@ address for Windows can change after a reboot; `local-llm ready` finds it again.
 Setup adds a `local` provider to `~/.config/opencode/opencode.json` and keeps everything else
 in it; the first time, it saves a copy as `opencode.json.before-local-coder`. It also turns on
 a few settings that help small models a lot, unless you've set your own: tool output capped
-at 400 lines, skills limited to four (each listed skill costs prompt), no web or subagent tools.
+at 400 lines, skills limited to four (each listed skill costs prompt), web tools that ask first,
+no subagents.
 Your choices are in `~/.config/local-coder/config.json`.
 
 ## llm-exec: plans that survive a full context
@@ -94,4 +125,6 @@ LM Studio (Windows, from WSL), Ollama 0.40 and llama.cpp's server (both in Docke
 on a machine with one 24 GB NVIDIA GPU: setup, context handling, and a real OpenCode request
 on each. The resume path was tested by giving the model a 16k context: the first session was
 cut off after three of five steps, the second finished the rest. vLLM, AMD and Apple GPUs
-follow the same code paths but haven't been run.
+follow the same code paths but haven't been run. Web search and switching were tested with
+Open WebUI in Docker: a round trip between two models left one model loaded each time, with
+OpenCode and Open WebUI on it.

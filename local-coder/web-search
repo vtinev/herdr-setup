@@ -1,0 +1,45 @@
+#!/usr/bin/env sh
+# Private web search for local models: runs SearXNG in Docker on 127.0.0.1.
+# Usage: web-search [up|down|status]
+#   up      start it (creates it the first time); safe to run again
+#   down    stop and remove the container (settings stay)
+#   status  print the URL and whether it answers
+# Open WebUI on the Docker network "llm" reaches it at http://local-searxng:8080.
+set -eu
+here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+name=local-searxng
+port=${SEARXNG_PORT:-8888}
+url="http://127.0.0.1:$port"
+state="${XDG_STATE_HOME:-$HOME/.local/state}/local-coder"
+
+answers() { curl -fsS -m 5 "$url/search?q=test&format=json" >/dev/null 2>&1; }
+
+case "${1:-up}" in
+  up)
+    command -v docker >/dev/null || { echo "web-search: needs Docker" >&2; exit 1; }
+    if ! docker container inspect "$name" >/dev/null 2>&1; then
+      mkdir -p "$state"
+      [ -s "$state/searxng-secret" ] || od -An -tx1 -N32 /dev/urandom | tr -d ' \n' > "$state/searxng-secret"
+      net=""
+      docker network inspect llm >/dev/null 2>&1 && net="--network llm"
+      # shellcheck disable=SC2086
+      docker run -d --name "$name" --restart unless-stopped $net \
+        -p "127.0.0.1:$port:8080" \
+        -e "SEARXNG_SECRET=$(cat "$state/searxng-secret")" \
+        -v "$here/searxng/settings.yml:/etc/searxng/settings.yml:ro" \
+        searxng/searxng:latest >/dev/null
+    else
+      docker start "$name" >/dev/null
+    fi
+    i=0
+    until answers; do
+      i=$((i + 1))
+      [ $i -lt 30 ] || { echo "web-search: SearXNG did not answer at $url; see: docker logs $name" >&2; exit 1; }
+      sleep 1
+    done
+    echo "web-search: ready at $url"
+    ;;
+  down) docker rm -f "$name" >/dev/null 2>&1 || true; echo "web-search: stopped" ;;
+  status) if answers; then echo "web-search: up at $url"; else echo "web-search: not running (start: web-search up)"; exit 1; fi ;;
+  *) echo "usage: web-search [up|down|status]" >&2; exit 2 ;;
+esac

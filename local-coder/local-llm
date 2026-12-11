@@ -10,12 +10,17 @@ vLLM, Jan, KoboldCpp, LocalAI. Only the context-size step differs per server:
   others     trust the context you give
 
   local-llm setup [--url URL] [--model ID] [--ctx N] [--yes]   find a server, pick a model, write config
+  local-llm use [MODEL]   switch to another model on the same server (no MODEL: list them)
   local-llm ready      make sure the server is up and the model has its context (run before OpenCode)
   local-llm model      print the OpenCode model id (local/<id>)
   local-llm status     show the config and what the server reports
 
 Setup reads your GPUs (NVIDIA, AMD, Apple; any number), their memory and RAM, and suggests the
 largest context that fits next to the model. Nothing assumes a particular machine.
+
+A switch unloads the model used before, then runs every executable in
+~/.config/local-coder/on-switch.d/ with LOCAL_LLM_MODEL, LOCAL_LLM_CTX, LOCAL_LLM_URL and
+LOCAL_LLM_KIND set, so other apps (Open WebUI) can follow the same model.
 
 Config: ~/.config/local-coder/config.json. OpenCode: provider "local" in opencode.json.
 Python 3.8+, standard library only.
@@ -357,6 +362,22 @@ def ensure_lmstudio(cfg):
     return ctx
 
 
+def release_lmstudio(cfg, model):
+    """Unload the model Local Coder used before, so a switch doesn't leave two models sharing the GPU."""
+    info = get(f"{root(cfg['url'])}/api/v0/models/{model}") or {}
+    if info.get("state") != "loaded":
+        return
+    lms = find_lms()
+    say(f"unloading the previous model, {model}")
+    if lms:
+        subprocess.run([lms, "unload", model], cwd="/mnt/c" if lms.startswith("/mnt/") else None, capture_output=True)
+    else:
+        try:
+            http("POST", f"{root(cfg['url'])}/api/v1/models/unload", {"instance_id": model}, timeout=60)
+        except (urllib.error.URLError, OSError):
+            say(f"couldn't unload {model}; unload it in LM Studio to free its memory")
+
+
 def ollama_name(model, ctx):
     return f"{model.replace(':', '-').replace('/', '-')}-ctx{ctx // 1024}k"
 
@@ -448,7 +469,9 @@ def sync_opencode(cfg, first=False):
         perm = d.setdefault("permission", {})
         perm.setdefault("skill", {"*": "deny", "executing-plans": "allow", "verification-before-completion": "allow",
                                   "karpathy-guidelines": "allow", "systematic-debugging": "allow"})   # every listed skill costs prompt
-        for tool in ("webfetch", "websearch", "task"):
+        perm.setdefault("webfetch", "ask")      # read a page you point it at, after you allow it
+        perm.setdefault("web_search", "ask")    # the local SearXNG tool (web-search up); llm-exec turns both off
+        for tool in ("websearch", "task"):      # built-in search goes to an outside service; subagents cost context
             perm.setdefault(tool, "deny")
         d.setdefault("agent", {}).setdefault("build", {}).setdefault("steps", 80)
         ins = d.setdefault("instructions", [])
@@ -579,12 +602,48 @@ def cmd_setup(a):
             print(f"  a whole number of at least {MIN_CTX}", file=sys.stderr)
             default = DEFAULT_CTX
         cfg["ctx"] = int(c)
+        if cfg["kind"] == "lmstudio" and old.get("url") == cfg["url"] and old.get("model") not in (None, cfg["model"]):
+            release_lmstudio(cfg, old["model"])
         cfg["ctx"] = ensure(cfg)
     save_cfg(cfg)
     sync_opencode(cfg, first=True)
     too_small(cfg)
+    run_hooks(cfg)
     say(f"ready: {NAMES[cfg['kind']]} {cfg['url']}, model {oc_model(cfg)}, {cfg['ctx']} tokens")
     say(f"config: {CONF}; OpenCode: {OC_CONF}")
+
+
+def run_hooks(cfg):
+    """Let other apps follow the model: run each executable in on-switch.d."""
+    folder = os.path.join(CONF_DIR, "on-switch.d")
+    if not os.path.isdir(folder):
+        return
+    env = dict(os.environ, LOCAL_LLM_MODEL=cfg.get("served") or cfg["model"], LOCAL_LLM_CTX=str(cfg["ctx"]),
+               LOCAL_LLM_URL=cfg["url"], LOCAL_LLM_KIND=cfg["kind"])
+    for name in sorted(os.listdir(folder)):
+        path = os.path.join(folder, name)
+        if os.access(path, os.X_OK) and not os.path.isdir(path):
+            if subprocess.run([path], env=env).returncode != 0:
+                say(f"note: hook {path} failed")
+
+
+def cmd_use(a):
+    if a.model:
+        return cmd_setup(argparse.Namespace(url=None, model=a.model, ctx=None, yes=True))
+    cfg = load_cfg()
+    if not refresh_url(cfg):
+        die(f"{NAMES.get(cfg['kind'], cfg['kind'])} isn't answering at {cfg['url']}.")
+    for m in list_models(cfg):
+        mark = "*" if m["id"] == cfg["model"] else " "
+        print(f"{mark} {m['id']}" + (f"  (loaded, {m['loaded']} tokens)" if m["loaded"] else ""))
+    print("\nSwitch with: local-llm use <model>")
+
+
+def other_loaded(cfg):
+    """LLMs loaded next to ours (LM Studio): they share the GPU and can push ours into slow RAM."""
+    if cfg["kind"] != "lmstudio":
+        return []
+    return [m["id"] for m in list_models(cfg) if m["loaded"] and m["id"] != cfg["model"]]
 
 
 def cmd_ready(_a):
@@ -597,6 +656,8 @@ def cmd_ready(_a):
     save_cfg(cfg)
     sync_opencode(cfg)
     too_small(cfg)
+    for other in other_loaded(cfg):
+        say(f"note: {other} is loaded too and shares GPU memory; unload it in LM Studio if replies get slow")
     say(f"ready: {cfg.get('served') or cfg['model']} at {cfg['ctx']} tokens ({NAMES.get(cfg['kind'], cfg['kind'])})")
 
 
@@ -622,6 +683,9 @@ def main():
     s.add_argument("--ctx", type=int, help="context length in tokens")
     s.add_argument("--yes", "-y", action="store_true", help="take the defaults, ask nothing")
     s.set_defaults(fn=cmd_setup)
+    u = sub.add_parser("use", help="switch model on the same server (no model: list them)")
+    u.add_argument("model", nargs="?")
+    u.set_defaults(fn=cmd_use)
     sub.add_parser("ready", help="make sure the model is up with its context").set_defaults(fn=cmd_ready)
     sub.add_parser("model", help="print the OpenCode model id").set_defaults(fn=cmd_model)
     sub.add_parser("status", help="show config and server state").set_defaults(fn=cmd_status)

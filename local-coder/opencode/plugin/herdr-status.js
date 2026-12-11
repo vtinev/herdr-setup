@@ -27,10 +27,10 @@ export const HerdrStatus = async () => {
       switch (event.type) {
         case "session.status":
           if (p.status?.type === "busy" || p.status?.type === "retry") { busy = true; report({ state: "working", app: "opencode" }); }
-          else if (p.status?.type === "idle" && busy) { busy = false; report({ state: "done", app: "opencode" }); }
+          else if (p.status?.type === "idle" && busy) { busy = false; report({ state: "idle", app: "opencode" }); }
           break;
         case "session.idle":
-          if (busy) { busy = false; report({ state: "done", app: "opencode" }); }
+          if (busy) { busy = false; report({ state: "idle", app: "opencode" }); }
           break;
         case "permission.asked":
         case "permission.updated":
