@@ -28,6 +28,8 @@ async function read() {
 // Returns a message only when this system has no helper.
 async function keepSampling(cx) {
   const dir = join(appHome(), "mods", "system-load");
+  // window() is null until the window exists; deciding before then would give up for good.
+  for (let i = 0; i < 60 && !window(); i++) await cx.sleep(500);
   if (!onWindows() && window()?.platform !== "linux") return "System load isn't available on this system yet";
   // With terminals in WSL, Herdr may start programs inside WSL, where only the full path reaches Windows PowerShell.
   const shells = ["powershell.exe", "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"];
