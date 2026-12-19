@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Bring coding agents back after a restart, in the Herdr terminal they ran in.
+
+  agent-resume record <agent>   start hook: remember this terminal's session (JSON on stdin)
+  agent-resume forget <agent>   end hook: forget it, but only on a clean exit
+  agent-resume init zsh|bash    shell startup (eval it): resume this terminal's agent, and
+                                forget the record when you get your prompt back
+  agent-resume list             show what would be resumed
+
+Herdr brings a lost terminal (reboot, crash, WSL shutdown) back as a shell in
+its last folder with the same HC_TERMINAL_ID; it never reruns the agent. This
+fills that gap. Resuming only reloads the conversation: nothing is sent.
+"""
+import json, os, shlex, shutil, subprocess, sys, time
+
+STATE = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "agent-resume")
+RESUME = {  # agent -> command that reopens a session by id
+    "claude": ["claude", "--resume"],
+    "codex": ["codex", "resume"],
+    "opencode": ["opencode", "--session"],
+}
+# End reasons that mean the user left on purpose. Anything else (signal, shutdown) keeps the record.
+# Measured: Claude reports prompt_input_exit for a quit, "other" for SIGTERM (shutdown).
+CLEAN_EXIT = {"prompt_input_exit", "logout", "clear", "exit"}
+HC = shutil.which("hc") or os.path.expanduser("~/.local/bin/hc")  # Herdr starts programs with a short PATH
+MAX_AGE = 30 * 86400  # shortcut: stale records for terminals that never come back are dropped after 30 days
+
+
+def path(tid):
+    return os.path.join(STATE, tid)
+
+
+def hook_input():
+    if sys.stdin.isatty():
+        return {}
+    try:
+        return json.load(sys.stdin)
+    except ValueError:
+        return {}
+
+
+def record(agent, data):
+    tid = os.environ.get("HC_TERMINAL_ID")
+    sid = data.get("session_id") or data.get("sessionId") or data.get("session")
+    if not tid or not sid or agent not in RESUME:
+        return
+    os.makedirs(STATE, exist_ok=True)
+    rec = {"agent": agent, "session": sid, "cwd": data.get("cwd") or os.getcwd(), "time": int(time.time())}
+    tmp = path(tid) + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(rec, f)
+    os.replace(tmp, path(tid))
+    # Terminals started straight from Herdr's launcher are not kept by default; keep this one.
+    subprocess.run([HC, "keep", tid], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def forget(agent, data):
+    tid = os.environ.get("HC_TERMINAL_ID")
+    if not tid or not os.path.exists(path(tid)):
+        return
+    reason = data.get("reason") or data.get("source") or ""
+    with open(path(tid)) as f:
+        rec = json.load(f)
+    sid = data.get("session_id") or data.get("sessionId")
+    if rec.get("agent") == agent and (not sid or sid == rec.get("session")) and reason in CLEAN_EXIT:
+        os.remove(path(tid))
+
+
+def restore():
+    tid = os.environ.get("HC_TERMINAL_ID")
+    if not tid or os.environ.get("AGENT_RESUMED") == tid or not os.path.exists(path(tid)):
+        return
+    # Only the terminal's own shell may resume: never a nested shell, nor one an agent starts.
+    out = subprocess.run([HC, "get", tid, "--json"], capture_output=True, text=True).stdout
+    if not out or json.loads(out).get("pid") != os.getppid():
+        return
+    with open(path(tid)) as f:
+        rec = json.load(f)
+    os.remove(path(tid))  # the resumed agent records itself again; removing first avoids a loop if it fails
+    if time.time() - rec.get("time", 0) > MAX_AGE or rec.get("agent") not in RESUME:
+        return
+    cmd = RESUME[rec["agent"]] + [rec["session"]]
+    # Printed for the shell to eval, so the agent runs in the user's own interactive shell.
+    print(f"export AGENT_RESUMED={shlex.quote(tid)}; cd {shlex.quote(rec['cwd'])} 2>/dev/null; "
+          f"echo 'agent-resume: reopening {rec['agent']} session {rec['session'][:8]}…'; {shlex.join(cmd)}")
+
+
+def init(shell):
+    tid = os.environ.get("HC_TERMINAL_ID")
+    if not tid:
+        return
+    rec = shlex.quote(path(tid))
+    # Back at the prompt means the agent ended on purpose (a reboot never gets here): drop its record.
+    done = f"_agent_resume_done() {{ [ -e {rec} ] && command rm -f {rec}; }}"
+    print(done + ("; precmd_functions+=(_agent_resume_done)" if shell == "zsh"
+                  else '; PROMPT_COMMAND="_agent_resume_done${PROMPT_COMMAND:+; $PROMPT_COMMAND}"'))
+    restore()
+
+
+def list_():
+    if not os.path.isdir(STATE):
+        return
+    for tid in sorted(os.listdir(STATE)):
+        if not tid.endswith(".tmp"):
+            with open(path(tid)) as f:
+                r = json.load(f)
+            print(f"{tid}\t{r['agent']}\t{r['session']}\t{r['cwd']}")
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    agent = sys.argv[2] if len(sys.argv) > 2 else ""
+    try:
+        if cmd == "record":
+            record(agent, hook_input())
+        elif cmd == "forget":
+            forget(agent, hook_input())
+        elif cmd == "restore":
+            restore()
+        elif cmd == "init":
+            init(agent)
+        elif cmd == "list":
+            list_()
+        else:
+            print(__doc__.strip())
+            return 2
+    except Exception as e:  # a hook must never break the agent or the shell
+        print(f"agent-resume: {e}", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

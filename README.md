@@ -20,6 +20,7 @@ Open-source **Amber Phosphor** layout, themes, and 10 native GPUI workspace mods
 | **`plan-quotas`** | [`herdr-app/mods/plan-quotas/`](herdr-app/mods/plan-quotas) | A card for every agent Herdr supports that you have installed, with limits, reset times and a forecast where the agent shares them. A small sidebar box keeps the tightest limits in view. |
 | **`system-load`** | [`herdr-app/mods/system-load/`](herdr-app/mods/system-load) | CPU, GPU and RAM use with small live graphs at the right of the bottom bar. Click it for a panel with 2-minute graphs, per-thread load, GPU memory, temperature and power. Windows and Linux. |
 | **Local Coder** | [`local-coder/`](local-coder) | OpenCode on any local model server (LM Studio, Ollama, llama.cpp, vLLM, ...): one install finds your server, suggests a context for your hardware, shows OpenCode in Herdr's Agents list, and `llm-exec` runs plans from a stronger model, resuming in fresh sessions until every step is done. |
+| **Session Resume** | [`session-resume/`](session-resume) | Coding agents come back after a restart: each restored pane reopens its Claude Code, Codex or OpenCode session, without sending anything. `cd session-resume && ./install.sh`. |
 
 Full architectural specification and agent build recipe: [`herdr-app/RECIPE.md`](herdr-app/RECIPE.md).
 
