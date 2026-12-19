@@ -39,10 +39,31 @@ def hook_input():
         return {}
 
 
+def agent_pid():
+    """The process that ran this hook: the nearest ancestor that isn't a shell."""
+    pid = os.getppid()
+    for _ in range(5):
+        try:
+            with open(f"/proc/{pid}/stat") as f:
+                stat = f.read()
+        except OSError:
+            return None
+        comm, ppid = stat[stat.index("(") + 1:stat.rindex(")")], int(stat[stat.rindex(")") + 2:].split()[1])
+        if comm not in ("sh", "bash", "zsh", "dash", "fish"):
+            return pid
+        pid = ppid
+    return None
+
+
 def record(agent, data):
     tid = os.environ.get("HC_TERMINAL_ID")
     sid = data.get("session_id") or data.get("sessionId") or data.get("session")
     if not tid or not sid or agent not in RESUME:
+        return
+    # Only the agent in the pane's foreground: not one that another agent runs (claude -p in a tool call).
+    out = subprocess.run([HC, "get", tid, "--json"], capture_output=True, text=True).stdout
+    fg = (json.loads(out).get("foreground") or {}).get("pid") if out else None
+    if fg is not None and fg != agent_pid():
         return
     os.makedirs(STATE, exist_ok=True)
     rec = {"agent": agent, "session": sid, "cwd": data.get("cwd") or os.getcwd(), "time": int(time.time())}
