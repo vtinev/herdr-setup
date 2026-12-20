@@ -41,7 +41,7 @@ metasearch engine: no API key, nothing sent to a paid search service.
   outside service.
 - **Open WebUI:** the hook turns on its web search through SearXNG (`http://local-searxng:8080`
   on the Docker network `llm`), so results go through its RAG retrieval and reranker.
-- **llm-exec:** no web at all. A fetched page could carry instructions, the model runs shell
+- **llm-exec:** no web tools (its shell can still reach the network). A fetched page could carry instructions, the model runs shell
   commands unattended, and a plan already holds what it needs.
 
 Needs Python 3.8+ and [OpenCode](https://opencode.ai). For a server on another machine:
@@ -78,7 +78,7 @@ address for Windows can change after a reboot; `local-llm ready` finds it again.
 | `local-coder` | `~/.local/bin/` | `local-llm ready`, then OpenCode on that model. Herdr's "Local Coder" program runs this. |
 | `llm-exec` | `~/.local/bin/` | Hands a plan file to the local model and keeps going until it's done (below). |
 | `web-search` | `~/.local/bin/` | `up`, `down`, `status` for the local SearXNG (above). |
-| `opencode/tool/web_search.ts` | `~/.config/opencode/tool/` (copied) | OpenCode's `web_search` tool. |
+| `opencode/web-search.js` | `~/.config/opencode/plugins/web-search/` (copied) | OpenCode 2.x `web_search` tool. |
 | `hooks/openwebui` | `~/.config/local-coder/on-switch.d/` (if Open WebUI runs) | Keeps Open WebUI on the active model, turns on its web search. Backs up `webui.db` before a change. |
 | `opencode/local-executor.md` | `~/.config/opencode/` | Five rules for the executor: stay in scope, never weaken checks. |
 | `skills/plans-for-local-models/` | your skills folder (or skillshare) | How the planning model should write plans for the local model. |

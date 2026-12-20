@@ -34,8 +34,9 @@ first="You are the executor for the implementation plan below, written by a seni
 resumable=0; [ "$(left)" -gt 0 ] && { resumable=1; first="$first $tick"; }
 
 # No web while running unattended: a fetched page could carry instructions, and the plan has what it needs.
-export OPENCODE_PERMISSION='{"webfetch":"deny","websearch":"deny","web_search":"deny"}'
-run() { "$oc" run -m "$MODEL" "$1" </dev/null || echo "llm-exec: opencode exited with $?" >&2; }
+# --standalone: the shared background service would not see this setting. The shell can still reach the network.
+export OPENCODE_CONFIG_CONTENT='{"permission":{"webfetch":"deny","websearch":"deny","web_search":"deny"}}'
+run() { "$oc" run --standalone -m "$MODEL" "$1" </dev/null || echo "llm-exec: opencode exited with $?" >&2; }
 start=$(date +%s)
 echo "llm-exec: session 1"
 run "$first When done, reply with the verification output summary.

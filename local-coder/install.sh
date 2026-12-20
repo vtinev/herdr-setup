@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Local Coder installer: ./install.sh [--url URL] [--model ID] [--ctx N] [--yes]
-# Links the tools into ~/.local/bin, the OpenCode rules and web_search tool into ~/.config/opencode,
+# Links the tools into ~/.local/bin, the OpenCode rules and web_search plugin (OpenCode 2.x) into ~/.config/opencode,
 # and the plan-writing skill into your agents' skill folders; starts private web search (SearXNG, when
 # Docker is here); then runs `local-llm setup`.
 # Safe to run again (after a git pull, or to switch server or model). Linux, macOS and WSL.
@@ -28,8 +28,10 @@ echo "Linking:"
 for f in local-llm local-coder llm-exec web-search; do chmod +x "$here/$f"; link "$here/$f" "$bin/$f"; done
 link "$here/opencode/local-executor.md" "$cfg/opencode/local-executor.md"
 # Copied, not linked: OpenCode resolves the tool's import (@opencode-ai/plugin) from the file's real folder.
-mkdir -p "$cfg/opencode/tool"; [ -L "$cfg/opencode/tool/web_search.ts" ] && rm "$cfg/opencode/tool/web_search.ts"
-cp "$here/opencode/tool/web_search.ts" "$cfg/opencode/tool/web_search.ts"; echo "  $cfg/opencode/tool/web_search.ts (copy)"
+rm -f "$cfg/opencode/tool/web_search.ts"   # OpenCode 1.x format
+# Copied, not linked: OpenCode did not load it through a symlink.
+d="$cfg/opencode/plugins/web-search"; mkdir -p "$d"; rm -f "$d/index.js"
+cp "$here/opencode/web-search.js" "$d/index.js"; echo "  $d/index.js (copy)"
 # Open WebUI in Docker follows the active model and gets web search (hooks/openwebui).
 if command -v docker >/dev/null 2>&1 && docker container inspect open-webui >/dev/null 2>&1; then
   chmod +x "$here/hooks/openwebui"; link "$here/hooks/openwebui" "$cfg/local-coder/on-switch.d/openwebui"
