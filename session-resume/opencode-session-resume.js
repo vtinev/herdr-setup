@@ -1,26 +1,26 @@
-// Records which OpenCode session runs in this Herdr terminal, so agent-resume can
-// reopen it after a restart. Only active inside Herdr (HC_TERMINAL_ID set).
+// Records which OpenCode session this Herdr terminal shows, so agent-resume can reopen it after a
+// restart. OpenCode 2.x terminal (TUI) plugin: only the terminal's own process knows HC_TERMINAL_ID.
 import { spawnSync } from "node:child_process";
 import { homedir } from "node:os";
 
 const BIN = `${homedir()}/.local/bin/agent-resume`; // Herdr starts programs with a short PATH
 
-const call = (cmd, data) =>
-  spawnSync(BIN, [cmd, "opencode"], { input: JSON.stringify(data), stdio: ["pipe", "ignore", "ignore"] });
-
-export const SessionResume = async ({ directory }) => {
-  if (!process.env.HC_TERMINAL_ID || process.platform === "win32") return {};
-  let current = "";
-  return {
-    event: async ({ event }) => {
-      const p = event.properties ?? {};
-      const isSession = String(event.type).startsWith("session.");
-      // session.* events carry the session as info (or sessionID); message.updated carries a message.
-      const id = isSession ? p.info?.id ?? p.sessionID : event.type === "message.updated" ? p.info?.sessionID : null;
-      if (!id || id === current || !String(id).startsWith("ses")) return;
-      if (isSession && p.info?.parentID) return; // subagent sessions are not what the pane shows
-      current = id;
-      call("record", { session_id: id, cwd: directory });
-    },
-  };
+export default {
+  id: "session-resume",
+  setup(context) {
+    if (!process.env.HC_TERMINAL_ID || process.platform === "win32") return;
+    let current = "";
+    const check = () => {
+      const route = context.ui.router.current();
+      if (route.type !== "session" || route.sessionID === current) return;
+      current = route.sessionID;
+      spawnSync(BIN, ["record", "opencode"], {
+        input: JSON.stringify({ session_id: current, cwd: process.cwd() }),
+        stdio: ["pipe", "ignore", "ignore"],
+      });
+    };
+    check();
+    const timer = setInterval(check, 1000); // no route-change event to listen for
+    return () => clearInterval(timer);
+  },
 };

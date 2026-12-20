@@ -32,8 +32,9 @@ command -v claude >/dev/null && add_hooks "$HOME/.claude/settings.json" claude
 command -v codex  >/dev/null && add_hooks "$HOME/.codex/hooks.json" codex \
   && echo "  (Codex asks you to trust the new hooks the next time it starts)"
 if command -v opencode >/dev/null || [ -d "$cfg/opencode" ]; then
-  mkdir -p "$cfg/opencode/plugin"; ln -sfn "$here/opencode-session-resume.js" "$cfg/opencode/plugin/session-resume.js"
-  echo "  $cfg/opencode/plugin/session-resume.js"
+  rm -f "$cfg/opencode/plugin/session-resume.js"  # the OpenCode 1.x location
+  mkdir -p "$cfg/opencode/plugins/session-resume"; ln -sfn "$here/opencode-session-resume.js" "$cfg/opencode/plugins/session-resume/tui.js"
+  echo "  $cfg/opencode/plugins/session-resume/tui.js (needs OpenCode 2.x)"
 fi
 
 # The terminal's own shell reopens its agent; agent-resume ignores nested and agent-started shells.

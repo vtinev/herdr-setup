@@ -81,7 +81,6 @@ address for Windows can change after a reboot; `local-llm ready` finds it again.
 | `opencode/tool/web_search.ts` | `~/.config/opencode/tool/` (copied) | OpenCode's `web_search` tool. |
 | `hooks/openwebui` | `~/.config/local-coder/on-switch.d/` (if Open WebUI runs) | Keeps Open WebUI on the active model, turns on its web search. Backs up `webui.db` before a change. |
 | `opencode/local-executor.md` | `~/.config/opencode/` | Five rules for the executor: stay in scope, never weaken checks. |
-| `opencode/plugin/herdr-status.js` | `~/.config/opencode/plugin/` | Reports OpenCode's status to Herdr, so it shows in the Agents list. |
 | `skills/plans-for-local-models/` | your skills folder (or skillshare) | How the planning model should write plans for the local model. |
 
 Setup adds a `local` provider to `~/.config/opencode/opencode.json` and keeps everything else

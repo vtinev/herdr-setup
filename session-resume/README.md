@@ -30,4 +30,4 @@ install come back only after their next start.
 
 To remove it: delete the `# herdr session-resume` line from your shell files, the `agent-resume`
 hooks from `~/.claude/settings.json` and `~/.codex/hooks.json`, and
-`~/.config/opencode/plugin/session-resume.js`.
+`~/.config/opencode/plugins/session-resume/` (OpenCode 2.x).
