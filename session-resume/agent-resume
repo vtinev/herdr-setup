@@ -97,7 +97,8 @@ def restore():
         return
     with open(path(tid)) as f:
         rec = json.load(f)
-    os.remove(path(tid))  # the resumed agent records itself again; removing first avoids a loop if it fails
+    # The record stays: Codex records itself again only at its next prompt. If the agent exits, the shell
+    # prompt drops the record, and AGENT_RESUMED stops a loop.
     if time.time() - rec.get("time", 0) > MAX_AGE or rec.get("agent") not in RESUME:
         return
     cmd = RESUME[rec["agent"]] + [rec["session"]]

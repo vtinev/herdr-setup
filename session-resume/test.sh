@@ -16,4 +16,9 @@ end s1 prompt_input_exit; [ ! -f "$f" ] && ok "a quit forgets it"
 start; eval "$("$ar" init bash)"; _agent_resume_done; [ ! -f "$f" ] && ok "back at the prompt forgets it"
 start; out=$("$ar" init bash); [ -f "$f" ] && ok "a shell that isn't the terminal's own doesn't resume" \
   && case "$out" in *--resume*) echo "FAIL: resumed"; exit 1;; esac
+mkdir "$XDG_STATE_HOME/bin"
+printf '#!/bin/sh\necho "{\\"pid\\": %s}"\n' $$ > "$XDG_STATE_HOME/bin/hc"; chmod +x "$XDG_STATE_HOME/bin/hc"
+# run restore as a direct child of this shell (not in $(...)), so it passes as the terminal's own
+start; PATH="$XDG_STATE_HOME/bin:$PATH" "$ar" restore > "$XDG_STATE_HOME/out"; out=$(cat "$XDG_STATE_HOME/out")
+case "$out" in *"--resume s1"*) [ -f "$f" ] && ok "resume keeps the record for the next restart";; *) echo "FAIL: no resume: $out"; exit 1;; esac
 echo "all passed"
