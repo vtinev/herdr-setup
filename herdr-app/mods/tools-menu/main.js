@@ -28,6 +28,15 @@ function isModTabOpen(modName) {
 
 const PLUGINS = [
   {
+    id: "agent-overview",
+    label: "Agent Overview",
+    subtitle: "All agents & subagents",
+    icon: "mods/workspace-chrome/layers.svg",
+    isAvailable: () => true,
+    isActive: () => isModTabOpen("agent-overview"),
+    run: () => openOrFocusModTab("agent-overview", "Agent Overview"),
+  },
+  {
     id: "skillshare",
     label: "Skillshare",
     subtitle: "Manage skills & agents",

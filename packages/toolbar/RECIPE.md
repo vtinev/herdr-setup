@@ -9,7 +9,7 @@ A tab bar with a Tools menu, and a status bar that counts your agents and shows 
 ## What you see
 
 - **Top, 42px:** tabs, `+`, **Tools**, Files, Changes and window buttons.
-- **Tools popup, 240px:** Session Reader and Plan Quotas, plus Skillshare or Insights when available.
+- **Tools popup, 240px:** Agent Overview, Session Reader and Plan Quotas, plus Skillshare or Insights when available.
 - **Bottom, 28px:** machine, branch, agent counts, Sessions, Quotas and commands.
 - The picture also shows `pane-plus`, which is a [separate addon](../pane-plus).
 
@@ -22,12 +22,14 @@ A tab bar with a Tools menu, and a status bar that counts your agents and shows 
 
 ## Built from
 
-- `mods/tabs-plus`, `tools-menu`, `status-plus`, `memex`, `plan-quotas`, and `keys.json`.
+- `mods/tabs-plus`, `tools-menu`, `status-plus`, `agent-overview`, `memex`, `plan-quotas`, and `keys.json`.
 - Layout blocks: `{ "mod": "tabs-plus" }` at 42px and `{ "mod": "status-plus" }` at 28px. `tools-menu` is a popup.
 - Uses shipped `new-menu`, `menu`, `files`, `changes`, `pane` and `workspace-chrome`.
 - Details: [Session Reader recipe](../session-reader/RECIPE.md), [Plan Quotas recipe](../plan-quotas/RECIPE.md).
 
 ## Watch out
+
+- Install the included `mods/agent-overview` once if using both Agent Family and Toolbar. Agent Overview samples local Claude Code, Codex and Antigravity session files every five seconds while visible. Progress messages and filenames can appear on screen. Local activity requires Python 3.10+ on Linux or WSL.
 
 - On Windows, `×` minimizes. Set `tabs-plus.closeMinimizes` to `false` to close instead.
 - Files and Changes need a layout with `panel`, `panel-body`, `files` and `changes` nodes.
@@ -36,6 +38,6 @@ A tab bar with a Tools menu, and a status bar that counts your agents and shows 
 
 ## Done when
 
-1. `herdr-app check` passes for all five mods.
-2. Tools opens its menu and starts both tabs.
+1. `herdr-app check` passes for all six mods.
+2. Tools opens its menu and opens each dashboard.
 3. Both shortcuts work after merging `keys.json`.

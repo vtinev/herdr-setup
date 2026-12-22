@@ -24,6 +24,13 @@ function find(node, id) {
 
 const narrow = () => (find(layout(), "sidebar")?.size?.px ?? Infinity) < 160;
 
+function openOverview() {
+  const tabs = new Set(spaces().find(s => s.active)?.tabs.map(t => t.id) ?? []);
+  const existing = panes().find(p => p.mod === "agent-overview" && tabs.has(p.tab));
+  if (existing) run("pane.focus", { pane: existing.pane });
+  else run("tab.new", { name: "Agent Overview", mod: "agent-overview" });
+}
+
 function toggleSidebar() {
   const width = find(layout(), "sidebar")?.size?.px;
   if (!narrow()) setShared("sidebar.width", width);
@@ -64,6 +71,11 @@ const SORTS = [
 const sortOf = () => SORTS.find((s) => s.id === shared("agents.sort")) ?? SORTS[1];
 const SECTION = { 4: "Needs you", 3: "Done", 2: "Working", 1: "Idle" };
 const SECTION_STATUS = { 4: "blocked", 3: "done", 2: "working" };
+
+function projectLabel(cwd, spaceName) {
+  const project = cwd?.match(/(?:^|[\\/])projects[\\/]+([^\\/]+)/i)?.[1];
+  return project || spaceName?.trim() || "Workspace";
+}
 
 function duration(ms) {
   const m = Math.floor(ms / 60000);
@@ -184,8 +196,7 @@ export default class AgentFamily extends View {
   }
 
   // Match in-process subagents (Claude Task / Antigravity invoke_subagent) to their parent agent card
-  matchInProcessSubs(list, allPanes) {
-    const paneById = new Map(allPanes.map(p => [p.pane, p]));
+  matchInProcessSubs(list, paneById) {
     const norm = (p) => (p || "").replace(/\\/g, "/").replace(/\/+$/, "");
     const isHomeOrRoot = (p) => p.split("/").filter(Boolean).length < 2 || /^([A-Za-z]:)?\/(home|Users)\/[^/]+$/i.test(p);
     const byAgent = new Map();
@@ -288,6 +299,7 @@ export default class AgentFamily extends View {
     this.listed = new Map(list.map((a) => [a.address, a.status]));
     const all = terminals();
     const allPanes = panes();
+    const paneById = new Map(allPanes.map(p => [p.pane, p]));
     this.migratePins(all);
     const shown = focused()?.agent;
     const now = Date.now();
@@ -307,7 +319,7 @@ export default class AgentFamily extends View {
     list = [...pinned, ...rest];
 
 
-    const { byAgent: inProcByAgent, unmatched: orphanSubs } = this.matchInProcessSubs(list, allPanes);
+    const { byAgent: inProcByAgent, unmatched: orphanSubs } = this.matchInProcessSubs(list, paneById);
     const activeSubCount = list.reduce((n, a) => {
       const termKids = this.tree(all, a.address).filter(s => kidStatus(s.t, this.listed) === "working").length;
       const procKids = (inProcByAgent.get(a.address) ?? []).filter(s => s.status === "working").length;
@@ -346,22 +358,39 @@ export default class AgentFamily extends View {
         .child(`${totalCount} sub${totalCount === 1 ? "" : "s"}`);
     };
 
+    const avatars = shared("space.avatars") ?? {};
     const row = (a, i, subs = [], procSubs = []) => {
-      const pic = icon(a.program, 15, t.foreground);
+      const pic = icon(a.program, collapsed ? 9 : 11, t.foreground);
+      const agentName = a.program?.name || "Agent";
+      const projectName = projectLabel(paneById.get(a.pane)?.cwd, a.space_name);
+      const tabTitle = label(a);
+      const chatTitle = tabTitle && tabTitle !== agentName && !/^\d+$/.test(tabTitle)
+        ? tabTitle : "Untitled chat";
+      const space = a.space_name?.trim();
+      const avatar = projectName.toLowerCase() === space?.toLowerCase() ? avatars[a.space] : null;
+      const tile = h_flex().relative().size(collapsed ? 20 : 26).rounded(6).items_center().justify_center()
+        .bg(avatar?.path ? t.raised : spaceColorOf(a.space))
+        .child(avatar?.path
+          ? image(avatar.path).w(collapsed ? 16 : 21).h(collapsed ? 16 : 21)
+          : div().font_bold().text_size(collapsed ? 11 : 14).text_color("#ffffff")
+              .child(avatar?.glyph || [...projectName][0].toUpperCase()))
+        .when(Boolean(pic), el => el.child(
+          h_flex().absolute().bottom(-3).size(collapsed ? 12 : 15).rounded(5)
+            .when(collapsed, badge => badge.left(-3))
+            .when(!collapsed, badge => badge.right(-3))
+            .bg(t.chrome).items_center().justify_center().child(pic)
+        ));
+      const context = space && space !== projectName ? `${projectName} · ${space}` : projectName;
+      const tip = `${tabTitle || chatTitle} · ${context} · ${agentName} (${a.status})`;
       if (collapsed) {
-        const agentLabel = a.program?.name || "Agent";
-        const tip = `${i + 1}. ${label(a) || agentLabel} · ${a.space_name || "Workspace"} (${a.status})`;
         const hasBadge = a.status === "working" || a.status === "blocked" || a.status === "done";
         return h_flex()
           .id(`ag-${a.address}`).relative().w(32).h(30).mx(6).rounded(7).flex_none().items_center().justify_center().cursor_pointer()
-          .tooltip(tip)
+          .tooltip(`${i + 1}. ${tip}`)
           .when(a.focused, (el) => el.bg(t.selected).border_1().border_color(fade(t.accent, "66")))
           .when(!a.focused, (el) => el.hover((s) => s.bg(t.hover)))
           .on_click(() => run("pane.focus", { pane: a.pane }))
-          .child(
-            h_flex().size(20).rounded(5).bg(t.raised).items_center().justify_center()
-              .child(pic ?? div().text_size(10.5).font_bold().text_color(t.muted).child(String(i + 1)))
-          )
+          .child(tile)
           .when(hasBadge && glowing(), el => el.child(svg("mods/agent-family/glow-dot.svg").absolute().size(28).right(-9.5).bottom(-9.5).text_color(t[a.status] ?? t.accent)))
           .when(hasBadge, el => el.child(
             div().absolute().right(1).bottom(1).size(7).rounded(4).border_1().border_color(t.chrome).bg(t[a.status] ?? t.accent)
@@ -371,12 +400,6 @@ export default class AgentFamily extends View {
       const when = this.since(a);
       const idle = a.status === "idle" && !a.focused;
       const isPinned = a.pinned;
-      const agentName = a.program?.name || "Agent";
-      const projectName = a.space_name || "Workspace";
-      const tabTitle = label(a);
-      const chatTitle = tabTitle && tabTitle !== agentName && !/^\d+$/.test(tabTitle)
-        ? tabTitle : "Untitled chat";
-      const subLine = byPriority ? `${agentName} · ${projectName}` : agentName;
       const dotColor = spaceColorOf(a.space);
       const totalSubs = subs.length + procSubs.length;
       const anySubWorking = subs.some(s => kidStatus(s.t, this.listed) === "working") || procSubs.some(s => s.status === "working");
@@ -415,22 +438,14 @@ export default class AgentFamily extends View {
         })
         .on_click(() => run("pane.focus", { pane: a.pane }))
         .child(
-          h_flex()
-            .id(`agent-fold-${a.address}`)
-            .size(26)
-            .flex_none()
-            .rounded(6)
-            .bg(t.raised)
-            .items_center()
-            .justify_center()
+          tile.id(`agent-fold-${a.address}`).flex_none()
             .when(totalSubs > 0, el => el.on_click((_e, cx) => {
               cx.stop_propagation();
               this.toggleFold(a.address, cx);
             }))
-            .when(Boolean(pic), el => el.child(pic))
         )
         .child(
-          v_flex().flex_1().min_w(0).gap(1)
+          v_flex().flex_1().min_w(0).gap(1).id(`agent-info-${a.address}`).tooltip(tip)
             .child(
               h_flex().min_w(0).gap(5).items_center()
                 .child(div().size(6).flex_none().rounded(3).bg(dotColor))
@@ -438,7 +453,7 @@ export default class AgentFamily extends View {
             )
             .child(
               h_flex().min_w(0).gap(4).items_center()
-                .child(div().flex_1().min_w(0).truncate().text_size(10.8).text_color(t.dim).child(subLine))
+                .child(div().flex_1().min_w(0).truncate().text_size(10.8).text_color(t.muted).child(projectName))
                 .when(totalSubs > 0, el => el.child(fold(a, subs, totalSubs, anySubWorking)))
             )
         )
@@ -486,7 +501,6 @@ export default class AgentFamily extends View {
     }
     list = groups.flatMap(g => g.members);
     setAgentOrder(list.map(a => a.address));
-    const avatars = shared("space.avatars") ?? {};
 
     const header = (g) => {
       const open = !this.folded.has(g.id);
@@ -523,6 +537,22 @@ export default class AgentFamily extends View {
       ? list.flatMap(withKids)
       : [...groups.flatMap((g) => [header(g), ...(this.folded.has(g.id) ? [] : g.members.flatMap(withKids))]), ...orphanRows];
 
+    // Match the share of the sidebar to visible rows, including unfolded children.
+    const lists = find(layout(), "sidebar-lists");
+    const spaceWeight = find(lists, "spaces")?.size?.weight;
+    const agentWeight = find(lists, "agents")?.size?.weight;
+    if (!checking() && spaceWeight && agentWeight) {
+      const spaceHeight = 45 + spaces().length * (collapsed ? 32 : 30);
+      const agentHeight = collapsed ? 28 + rows.length * 30
+        : 44 + groups.length * 29 + (rows.length - groups.length) * 52;
+      const ratio = Math.max(0.5, Math.min(3, Math.round(4 * agentHeight / spaceHeight) / 4));
+      const weight = spaceWeight * ratio;
+      if (agentWeight !== weight && this.requestedWeight !== weight) {
+        this.requestedWeight = weight;
+        run("layout.resize", { id: "agents", weight });
+      }
+    }
+
     return v_flex()
       .size_full().min_h(0).bg(t.chrome).border_t(1).border_color(t.border).text_size(13)
       .when(!collapsed, (el) =>
@@ -536,6 +566,12 @@ export default class AgentFamily extends View {
               )
             )
             .child(div().flex_1())
+            .child(
+              div().id("ag-overview").p(3).rounded(5).text_color(t.muted).cursor_pointer()
+                .hover(s => s.bg(t.hover).text_color(t.accent))
+                .tooltip("Open Agent Overview").on_click(() => openOverview())
+                .child(svg("mods/workspace-chrome/layers.svg").size(14))
+            )
             .child(
               div().id("ag-sort").p(3).rounded(5).text_color(t.dim).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground))
                 .on_click(() => openOverlay({ mod: "agent-family", kind: "popup", width: 200, height: 140, props: { sortMenu: true } }))

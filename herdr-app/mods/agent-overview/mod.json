@@ -1,0 +1,11 @@
+{
+  "place": "none",
+  "title": "Agent Overview",
+  "focusable": true,
+  "palette": [{
+    "title": "Agent Overview",
+    "command": "tab.new",
+    "args": { "name": "Agent Overview", "mod": "agent-overview" },
+    "words": "activity agents subagents projects"
+  }]
+}

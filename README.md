@@ -2,7 +2,7 @@
 
 ![Amber Phosphor Preview](herdr-app/preview.png)
 
-Open-source **Amber Phosphor** layout, themes, and 10 native GPUI workspace mods for [Herdr Desktop](https://herdr.dev) across **macOS, Linux, and Windows (+ WSL)**.
+Open-source **Amber Phosphor** layout, themes, and 11 native GPUI workspace mods for [Herdr Desktop](https://herdr.dev) across **macOS, Linux, and Windows (+ WSL)**.
 
 ## What's Included
 
@@ -10,8 +10,9 @@ Open-source **Amber Phosphor** layout, themes, and 10 native GPUI workspace mods
 |---|---|---|
 | **Amber Phosphor Layout** | [`herdr-app/layouts/amber-phosphor.json`](herdr-app/layouts/amber-phosphor.json) | Custom chromeless workspace pairing `project-logos`, `agent-family`, `tabs-plus`, framed card panes, and collapsible `files`/`changes` panels. Zero third-party mod dependencies. |
 | **Amber Phosphor Themes** | [`herdr-app/themes/`](herdr-app/themes) | `amber-phosphor` and `amber-phosphor-night` warm CRT palettes (`#181613` / `#100f0d` backgrounds, `#e5a445` phosphor accent). |
-| **`agent-family`** | [`herdr-app/mods/agent-family/`](herdr-app/mods/agent-family) | Project-grouped 2-line agent cards + **live in-process subagent visualization** (Claude Code `Task` & Antigravity `invoke_subagent` runs, model badges, live tool calls) + icon-badged `44px` collapsed rail. |
-| **`project-logos`** | [`herdr-app/mods/project-logos/`](herdr-app/mods/project-logos) | Auto-discovers each repo's `favicon.{svg,png,webp,ico}` (locally or over WSL/SSH) as its Space icon on both expanded rows and the collapsed `44px` rail. |
+| **`agent-overview`** | [`herdr-app/mods/agent-overview/`](herdr-app/mods/agent-overview) | Open the layers button beside Agents or choose **Tools → Agent Overview** for a cross-project dashboard with status filters, recent updates, activity charts and nested subagents. |
+| **`agent-family`** | [`herdr-app/mods/agent-family/`](herdr-app/mods/agent-family) | Auto-sizing sidebar with project names, logos and agent badges + **live in-process subagent visualization** (Claude Code `Task` & Antigravity `invoke_subagent` runs, model badges, live tool calls) + icon-badged `44px` collapsed rail. |
+| **`project-logos`** | [`herdr-app/mods/project-logos/`](herdr-app/mods/project-logos) | Auto-discovers each repo's `favicon.{svg,png,webp,ico}` (locally or over WSL/SSH) or `docs/brand/icon.svg` as its Space icon on both expanded rows and the collapsed `44px` rail. |
 | **`tabs-plus` + `tools-menu`** | [`herdr-app/mods/tabs-plus/`](herdr-app/mods/tabs-plus), [`herdr-app/mods/tools-menu/`](herdr-app/mods/tools-menu) | Tab bar with an extensible **Tools** popover menu and configurable Windows `×` minimize-to-taskbar behavior. |
 | **`pane-plus`** | [`herdr-app/mods/pane-plus/`](herdr-app/mods/pane-plus) | Framed pane header that shortens WSL/remote POSIX home paths (`/home/<user>`, `/Users/<user>`) to `~`, shows a live git branch badge, and adds a 1-click `↓ Live` jump pill when scrolled up. |
 | **`open-outside`** | [`herdr-app/mods/open-outside/`](herdr-app/mods/open-outside) | Ctrl-click a path: images, PDFs and media open in their normal app, code in VS Code or Zed at the right line. `Ctrl+Shift+G` opens the project in your editor. |
@@ -80,6 +81,7 @@ Both **`memex`** and **`plan-quotas`** register Command Palette actions (`Ctrl+S
 
 ## Optional Companion Requirements & Integrations
 
+- Agent Overview samples local Claude Code, Codex and Antigravity session files every five seconds while visible. Progress messages and filenames can appear on screen. Local activity requires Python 3.10+ on Linux or WSL. Codex matching requires a unique session name and folder. Unmatched helpers appear separately.
 - **Python 3** on the target machine is used by `plan-quotas` and `agent-family` (subagent scanner).
 - **[`memex` CLI](https://github.com/nicosuave/memex)** is required for the **Session Reader** tab (`memex index` builds your initial search index).
 - **Companion community mods:** `tools-menu` automatically detects and surfaces [Skillshare](https://github.com/runkids/skillshare) when a `#skillshare-panel` node is present in your layout, and [Herdr Insights](https://herdr.dev/mods) when `"tools-menu.insights": true` is set in `shared.json`.

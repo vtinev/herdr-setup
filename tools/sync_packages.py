@@ -10,12 +10,12 @@ ROOT = Path(__file__).resolve().parent.parent
 PACKAGES = {
     "session-reader": ["memex"],
     "plan-quotas": ["plan-quotas"],
-    "agent-family": ["agent-family"],
+    "agent-family": ["agent-family", "agent-overview"],
     "project-logos": ["project-logos"],
     "pane-plus": ["pane-plus"],
     "open-outside": ["open-outside"],
     "system-load": ["system-load"],
-    "toolbar": ["tabs-plus", "tools-menu", "status-plus", "memex", "plan-quotas"],
+    "toolbar": ["tabs-plus", "tools-menu", "agent-overview", "status-plus", "memex", "plan-quotas"],
 }
 
 

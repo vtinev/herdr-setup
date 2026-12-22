@@ -8,7 +8,7 @@ Every coding agent in one live list, grouped by project. See who is working, who
 
 ## What you see
 
-- Project headings, then two-line cards with chat title, agent, status and time.
+- Two-line cards show the chat title, project, logo, agent badge, status and time. The split between Spaces and Agents adjusts to visible rows. Open Agent Overview from the layers button.
 - Indented helper rows with model name and current tool.
 - When narrow: a rail of agent icons with status dots and tooltips.
 
@@ -27,13 +27,15 @@ Every coding agent in one live list, grouped by project. See who is working, who
 
 ## Watch out
 
+- Install the included `mods/agent-overview` once if using both Agent Family and Toolbar. Agent Overview samples local Claude Code, Codex and Antigravity session files every five seconds while visible. Progress messages and filenames can appear on screen. Local activity requires Python 3.10+ on Linux or WSL.
+
 - Reads recent Claude Code and Antigravity session files to find helper names and tool activity. That text appears on screen.
-- Helper results are capped at 16. Other agents' in-process helpers are not scanned.
+- The sidebar scanner caps helper results at 16. Other agents' in-process helpers are not scanned.
 - Project favicons appear only if `project-logos` is also running.
 - Replace the stock `agents` block; don't edit Herdr's shipped files. WSL setting: `agents-plus.wslDistro`.
 
 ## Done when
 
-1. `herdr-app check mods/agent-family` passes.
+1. Run `herdr-app check` on both `mods/agent-family` and `mods/agent-overview`.
 2. Agents appear under their projects and clicking one opens it.
 3. A running Claude helper appears below its parent.

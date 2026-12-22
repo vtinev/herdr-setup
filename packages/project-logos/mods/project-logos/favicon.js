@@ -21,6 +21,7 @@ const CANDIDATES = [
   "favicon.ico", "public/favicon.ico", "app/favicon.ico", "src/app/favicon.ico",
   "apps/web/app/favicon.ico", "apps/web/public/favicon.ico",
   "static/favicon.ico", "assets/favicon.ico", "web/favicon.ico",
+  "docs/brand/icon.svg",
 ];
 
 function hashKey(text) {
