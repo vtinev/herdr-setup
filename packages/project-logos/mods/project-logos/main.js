@@ -1,3 +1,4 @@
+import { Navigation } from "./keyboard.js";
 // Modified from Herdr's shipped `spaces` mod under the Apache License 2.0:
 // Enhanced Spaces panel that discovers each project's favicon as its space avatar
 // (cached locally under data/space-favicons/), falling back to colored letter tiles.
@@ -83,6 +84,16 @@ export default class SpacesPlus extends View {
     this.pressed = null;
     this.over = null;
     this.scroll = ScrollHandle.new();
+    this.nav = new Navigation(cx,"Spaces","↑ ↓ Select · Enter Open · Space Toggle machine · M Menu",{
+      scroll:this.scroll, key:(key,row,ctx)=>{
+        if (key==="m" && row?.space) this.menu(row.space);
+        else if (row?.group && ["left","right","space"," "].includes(key)) {
+          if (key==="left" ? !row.closed : key==="right" ? row.closed : true) row.action(ctx);
+        } else if (key==="left" && row?.parent) this.nav.select(row.parent);
+        else return false;
+        return true;
+      }
+    });
     this.activeAt = -1;
     this.machines = [];
     try {
@@ -355,7 +366,12 @@ export default class SpacesPlus extends View {
 
   grouped(t, collapsed) {
     const rows = this.ordered();
-    const draw = (r) => (collapsed ? this.compact(r, t) : this.row(r, t));
+    this.nav.begin();
+    const draw = (r, index, parent) => {
+      const w=r.w;
+      this.nav.add(w.id,()=>run("space.select",{id:w.id}),{space:w,index,parent});
+      return this.nav.mark(collapsed ? this.compact(r,t) : this.row(r,t),w.id);
+    };
     this.activeAt = -1;
     let before = 0;
     const remote = [...new Set([...rows.map(r => r.w.machine).filter(Boolean), ...this.machines.map(m => m.name), ...Object.keys(this.reconnecting)])].sort();
@@ -368,7 +384,7 @@ export default class SpacesPlus extends View {
     if (!remote.length) {
       if (loading(null) && !rows.length) return [loadingRow(null)];
       this.activeAt = rows.findIndex(r => r.w.active);
-      return rows.map(draw);
+      return rows.map((r,i)=>draw(r,i));
     }
     const machineNames = [null, ...remote];
     return machineNames.flatMap((m) => {
@@ -381,15 +397,19 @@ export default class SpacesPlus extends View {
       const folded = this.folded.has(m);
       const icon = svg(`mods/workspace-chrome/${m ? "server" : "monitor"}.svg`).size(13).flex_none();
       const badge = div().absolute().right(-3).bottom(-2).size(6).rounded(3).border_1().border_color(t.chrome).bg(connected ? t.ansi2 : t.dim);
-      const head = h_flex().id(`machine-${m ?? "local"}`).h(26).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().text_size(11).text_color(t.dim)
-        .when(collapsed, el => el.mt(4).w(RAIL_CELL).justify_center().rounded(6).tooltip(login ? `${m} needs a login: run ${login}. Click for Copy.` : m ? `${m} · ${connected ? "connected" : (machine?.state ?? "asleep").replace(/_/g, " ")}` : "This computer"))
-        .cursor_pointer().hover(s => s.bg(t.hover))
-        .on_click((_e, cx) => {
+      const groupId = "machine-"+(m ?? "local");
+      const toggle = cx => {
           if (collapsed && login) { run("app.settings", { section: "machines" }); return; }
           folded ? this.folded.delete(m) : this.folded.add(m);
           localStorage.setItem("machines.folded", JSON.stringify([...this.folded]));
           cx.notify();
-        })
+      };
+      this.nav.add(groupId,toggle,{index:before,group:true,closed:folded});
+      const head = h_flex().id(`machine-${m ?? "local"}`).h(26).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().text_size(11).text_color(t.dim)
+        .when(collapsed, el => el.mt(4).w(RAIL_CELL).justify_center().rounded(6).tooltip(login ? `${m} needs a login: run ${login}. Click for Copy.` : m ? `${m} · ${connected ? "connected" : (machine?.state ?? "asleep").replace(/_/g, " ")}` : "This computer"))
+        .cursor_pointer().hover(s => s.bg(t.hover))
+        .on_click((_e,cx)=>toggle(cx))
+        .when(true,el=>this.nav.mark(el,groupId))
         .when(machine?.keeps_running_after_logout === false, el => el.child(div().id(`machine-logout-${m}`)
           .flex_none().text_color(t.blocked).tooltip("Agents stop when you disconnect. Click for the fix.")
           .on_click((_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "machine-add", kind: "dialog", width: 560 }); }).child("⚠")))
@@ -425,7 +445,7 @@ export default class SpacesPlus extends View {
             .text_size(11).text_color(t.foreground).bg(t.raised).cursor_pointer().hover(s => s.bg(t.hover))
             .on_click((_e, cx) => { cx.stop_propagation(); cx.write_to_clipboard(login); this.copiedLogin = login; cx.notify(); })
             .child(this.copiedLogin === login ? "Copied" : "Copy")))] : [];
-      const items = [cell(head), ...guidance, ...(folded ? [] : mine.length ? mine.map(draw) : [loading(m) ? loadingRow(m) : cell(empty)])];
+      const items = [cell(head), ...guidance, ...(folded ? [] : mine.length ? mine.map((r,i)=>draw(r,before+1+guidance.length+i,groupId)) : [loading(m) ? loadingRow(m) : cell(empty)])];
       const first = folded ? -1 : mine.findIndex(r => r.w.active);
       if (first >= 0) this.activeAt = before + 1 + guidance.length + first;
       before += items.length;
@@ -555,12 +575,14 @@ export default class SpacesPlus extends View {
     if (changed) setShared("space.colors", kept);
     const list = this.grouped(t, collapsed);
     const active = sp.find(p => p.active)?.id;
+    if (!this.nav.handle.is_focused() && active!==this.revealed) this.nav.id=active;
+    this.nav.finish(active);
     if (active !== this.revealed || this.activeAt !== this.revealedAt) {
       this.revealed = active;
       this.revealedAt = this.activeAt;
       if (this.activeAt >= 0) this.scroll.scroll_to_item(this.activeAt);
     }
-    return v_flex().size_full().min_h(0).bg(t.chrome).text_size(13)
+    return v_flex().id("spaces-keyboard").when(true,el=>this.nav.bind(el)).size_full().min_h(0).bg(t.chrome).text_size(13)
       .child(h_flex().h(31).pl(16).pr(10).items_center().justify_between().text_size(11.5).text_color(t.dim)
         .when(collapsed, el => el.pl(0).pr(0).justify_center())
         .when(!collapsed, el => el.child("Spaces"))

@@ -1,10 +1,11 @@
+import { Navigation } from "./keyboard.js";
 // Modified from Herdr's shipped `agents` mod under the Apache License 2.0:
 // Enhanced Agents panel with 2-line Project + Agent cards and live Subagent visualization
 // (both Herdr sub-terminals and in-process Claude/Antigravity subagents).
 
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout, checking } from "herdr";
+import { keys, agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout, checking } from "herdr";
 import { edge, glowing } from "./glow.js";
 import { scanLiveSubagents } from "./subagents.js";
 
@@ -92,6 +93,20 @@ function icon(p, size, color) {
 
 export default class AgentFamily extends View {
   init(_props, cx) {
+    this.nav = new Navigation(cx,props()?.sortMenu?"Sort agents":"Agents",
+      props()?.sortMenu?"↑ ↓ Select · Enter Apply":"↑ ↓ Select · Enter Open · Space Fold · P Pin · S Sort · D Overview",{
+      popup:!!props()?.sortMenu, key:(k,row,ctx)=>{
+        if (props()?.sortMenu) return false;
+        if (k==="p" && row?.agent) run("terminal.pin",{terminal:row.agent.address,pinned:!row.agent.pinned});
+        else if (k==="s") this.openSort();
+        else if (k==="d") openOverview();
+        else if (k==="left" && row?.parent && (!row.fold || this.folded.has(row.id))) this.nav.select(row.parent);
+        else if (row?.fold && ["left","right","space"," "].includes(k)) {
+          if (k==="left" ? !this.folded.has(row.id) : k==="right" ? this.folded.has(row.id) : true) this.toggleFold(row.id,ctx);
+        } else return false;
+        return true;
+      }
+    });
     if (props()?.sortMenu) return;
     try { this.folded = new Set(JSON.parse(localStorage.getItem("folded") ?? "[]")); } catch { this.folded = new Set(); }
     this.inProcessSubs = [];
@@ -169,14 +184,22 @@ export default class AgentFamily extends View {
   since(a) { return a.since ?? this.changed[a.address]?.at ?? 0; }
   rank(a) { return RANK[a.status] ?? 0; }
 
+  openSort() {
+    openOverlay({ mod:"agent-family", kind:"popup", width:200, height:140, props:{sortMenu:true} });
+  }
+
   sortMenu(t) {
     const on = sortOf().id;
-    return v_flex()
+    const apply=s=>{ setShared("agents.sort",s.id); closeOverlay(props().overlay); };
+    this.nav.begin();
+    for (const s of SORTS) this.nav.add(s.id,()=>apply(s),{index:-1});
+    this.nav.finish(on);
+    return v_flex().id("sort-options").when(true,el=>this.nav.bind(el))
       .w_full().p(5).bg(t.popover).text_size(12.8)
       .child(div().px(8).pt(4).pb(6).text_size(11).text_color(t.dim).child("Sort agents"))
       .children(SORTS.map((s) => h_flex()
         .id(`sort-${s.id}`).h(31).px(8).gap(9).rounded(7).items_center().text_color(t.foreground).hover((el) => el.bg(t.hover))
-        .on_click(() => { setShared("agents.sort", s.id); closeOverlay(props().overlay); })
+        .when(true,el=>this.nav.mark(el,s.id)).on_click(() => apply(s))
         .child(svg(`mods/workspace-chrome/${s.icon}.svg`).size(14).flex_none().text_color(t.muted))
         .child(div().flex_1().child(s.label))
         .when(s.id === on, (el) => el.child(svg("mods/workspace-chrome/check.svg").size(14).flex_none().text_color(t.accent)))));
@@ -464,15 +487,24 @@ export default class AgentFamily extends View {
         );
     };
 
-    const withKids = (a, i) => {
+    this.nav.begin();
+    const withKids = (a, i, parent) => {
       const subs = collapsed ? [] : this.tree(all, a.address);
       const procSubs = collapsed ? [] : (inProcByAgent.get(a.address) ?? []);
-      const r = row(a, i, subs, procSubs);
+      this.nav.add(a.address,()=>run("pane.focus",{pane:a.pane}),{agent:a,parent,fold:subs.length+procSubs.length>0});
+      const r = this.nav.mark(row(a, i, subs, procSubs),a.address);
       if (shut(a, subs)) return [r];
       return [
         r,
-        ...subs.map((s) => this.subRow(t, s, shown, byPriority)),
-        ...procSubs.map((ps, idx) => this.inProcessSubRow(t, ps, idx === procSubs.length - 1, a.pane)),
+        ...subs.map(s=>{
+          const addr=s.t.address;
+          this.nav.add(addr,()=>this.listed.has(addr)?run("pane.focus",{terminal:addr}):this.peek(addr),{parent:a.address});
+          return this.nav.mark(this.subRow(t,s,shown,byPriority),addr);
+        }),
+        ...procSubs.map((ps,idx)=>{
+          this.nav.add(ps.id,()=>run("pane.focus",{pane:a.pane}),{parent:a.address});
+          return this.nav.mark(this.inProcessSubRow(t,ps,idx===procSubs.length-1,a.pane),ps.id);
+        }),
       ];
     };
 
@@ -534,8 +566,13 @@ export default class AgentFamily extends View {
       : [];
 
     const rows = collapsed
-      ? list.flatMap(withKids)
-      : [...groups.flatMap((g) => [header(g), ...(this.folded.has(g.id) ? [] : g.members.flatMap(withKids))]), ...orphanRows];
+      ? list.flatMap((a,i)=>withKids(a,i))
+      : [...groups.flatMap(g=>{
+          this.nav.add(g.id,ctx=>this.toggleFold(g.id,ctx),{fold:true});
+          return [this.nav.mark(header(g),g.id), ...(this.folded.has(g.id) ? [] : g.members.flatMap((a,i)=>withKids(a,i,g.id)))];
+        }), ...orphanRows];
+    if (!this.nav.handle.is_focused() && shown) this.nav.id=shown;
+    this.nav.finish(shown || list[0]?.address);
 
     // Match the share of the sidebar to visible rows, including unfolded children.
     const lists = find(layout(), "sidebar-lists");
@@ -553,7 +590,7 @@ export default class AgentFamily extends View {
       }
     }
 
-    return v_flex()
+    return v_flex().id("agents-keyboard").when(true,el=>this.nav.bind(el))
       .size_full().min_h(0).bg(t.chrome).border_t(1).border_color(t.border).text_size(13)
       .when(!collapsed, (el) =>
         el.child(
@@ -569,12 +606,12 @@ export default class AgentFamily extends View {
             .child(
               div().id("ag-overview").p(3).rounded(5).text_color(t.muted).cursor_pointer()
                 .hover(s => s.bg(t.hover).text_color(t.accent))
-                .tooltip("Open Agent Overview").on_click(() => openOverview())
-                .child(svg("mods/workspace-chrome/layers.svg").size(14))
+                .tooltip(["Open Agent Overview", keys().find(k=>k.action==="tabs-plus.overview")?.keys].filter(Boolean).join(" · ")).on_click(() => openOverview())
+                .child(svg("mods/agent-family/overview.svg").size(14))
             )
             .child(
               div().id("ag-sort").p(3).rounded(5).text_color(t.dim).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground))
-                .on_click(() => openOverlay({ mod: "agent-family", kind: "popup", width: 200, height: 140, props: { sortMenu: true } }))
+                .on_click(() => this.openSort())
                 .tooltip(`Sort agents: ${sort.label}`)
                 .child(svg(`mods/workspace-chrome/${sort.icon}.svg`).size(13))
             )
@@ -583,7 +620,7 @@ export default class AgentFamily extends View {
       .when(list.length === 0 && !collapsed, (el) =>
         el.child(div().px(12).py(8).text_size(11.5).text_color(t.dim).child("No active agents yet."))
       )
-      .child(v_flex().id("ag-list").flex_1().min_h(0).px(collapsed ? 0 : 8).pb(8).overflow_y_scrollbar().mode("always").children(rows))
+      .child(v_flex().id("ag-list").flex_1().min_h(0).px(collapsed ? 0 : 8).pb(8).overflow_y_scrollbar().mode("always").track_scroll(this.nav.scroll).children(rows))
       .when(collapsed, (el) =>
         el.child(
           h_flex().h(28).items_center().justify_center()

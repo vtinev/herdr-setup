@@ -1,7 +1,8 @@
+import { Navigation } from "./keyboard.js";
 import { View, div, image, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { agents, appHome, checking, exec, focused, panes, run, settings, shared, spaces, terminals, theme, window } from "herdr";
-import { buildForest, columns, descendants, filterRoots } from "./model.js";
+import { gridMove, buildForest, columns, descendants, filterRoots } from "./model.js";
 
 const labels = {working:"Working", blocked:"Needs you", done:"Done", idle:"Idle", unknown:"Unconfirmed"};
 const glyph = (key,n,color) => svg("mods/workspace-chrome/"+key+".svg").size(n).flex_none().text_color(color);
@@ -48,6 +49,26 @@ function activityStrip(t,n,now) {
 
 export default class Overview extends View {
   init(_props,cx) {
+    this.nav=new Navigation(cx,"Agent Overview","Arrows Move · Tab Filters · Space Fold · Enter Open",{
+      key:(key,row,ctx)=>{
+        const filters=this.nav.rows.filter(r=>r.filter);
+        const cards=this.nav.rows.filter(r=>!r.filter);
+        if (key==="tab") {
+          if (!row?.filter) this.lastCard=row?.id;
+          const previous=cards.find(r=>r.id===this.lastCard);
+          this.nav.select(row?.filter && cards.length ? (previous || cards[0]).id : "filter-"+this.filter);
+        } else if (row?.filter && ["left","right","up","down"].includes(key)) {
+          const i=filters.indexOf(row);
+          this.nav.select(filters[(i+(["left","up"].includes(key)?-1:1)+filters.length)%filters.length].id);
+        } else if (!row?.filter && ["left","right","up","down"].includes(key)) {
+          this.nav.select(gridMove(cards,row?.id,key,columns(this.width)));
+        } else if ((key==="space" || key===" ") && row?.parent) {
+          this.toggle(row.parent);
+          this.nav.select(row.parent);
+        } else return false;
+        return true;
+      }, page:true
+    });
     this.width=1200;
     this.filter="all";
     this.folded=new Set();
@@ -55,6 +76,9 @@ export default class Overview extends View {
     if (checking()) return;
     // A hot reload may initialize this view while a different tab is focused.
     cx.timer.every(5000,ctx=>this.refresh(ctx));
+  }
+  toggle(id) {
+    if (!this.folded.delete(id)) this.folded.add(id);
   }
   refresh(cx) {
     if (this.busy || !window()?.visible || focused()?.tab!==this.tab ||
@@ -82,7 +106,7 @@ export default class Overview extends View {
   childRow(t,n,depth,now) {
     const last=n.activity[0];
     const title=n.title+(n.model?" · "+n.model:"");
-    return h_flex().id("sub-"+n.id).pl(Math.min(36,depth*12)).py(6).gap(8).items_center().rounded(5)
+    return h_flex().when(true,el=>this.nav.mark(el,n.id)).id("sub-"+n.id).pl(Math.min(36,depth*12)).py(6).gap(8).items_center().rounded(5)
       .when(Boolean(n.address || n.owner),el=>el.cursor_pointer().hover(s=>s.bg(t.hover)).on_click(()=>focus(n)))
       .child(text("└",12,t.dim))
       .child(v_flex().flex_1().min_w(0).gap(3)
@@ -128,11 +152,11 @@ export default class Overview extends View {
           .child(text("Last 30 min",10.5,t.muted))
           .child(text(n.since?(labels[n.status] || "Status")+" for "+elapsed(n.since,now):"",10.5,t.muted))));
     return v_flex().min_w(0).flex_1().bg(t.surface).border_1().border_color(attention?t.blocked:t.border)
-      .rounded(13).p(16).gap(12).id("card-"+n.id).hover(s=>s.border_color(attention?t.blocked:t.accent))
+      .when(true,el=>this.nav.mark(el,n.id)).rounded(13).p(16).gap(12).id("card-"+n.id).hover(s=>s.border_color(attention?t.blocked:t.accent))
       .child(tile)
       .when(count>0,el=>el.child(v_flex().border_t(1).border_color(t.border).pt(9).gap(3)
         .child(h_flex().id("fold-"+n.id).gap(6).items_center().cursor_pointer()
-          .on_click((_,cx)=>{ if(!this.folded.delete(n.id)) this.folded.add(n.id); cx.notify(); })
+          .on_click((_,cx)=>{ this.toggle(n.id); cx.notify(); })
           .child(glyph(closed?"chevron-right":"chevron-down",11,t.muted))
           .child(text(count+" subagent"+(count===1?"":"s"),12,t.muted).font_semibold())
           .when(all.slice(1).some(x=>x.status==="blocked"),r=>r.child(text("Needs you",11,t.blocked))))
@@ -144,6 +168,19 @@ export default class Overview extends View {
     const {roots,unlinked}=buildForest(agents(),terminals(),panes(),stale?[]:this.events,now);
     const all=[...roots,...unlinked].flatMap(descendants);
     const filtered=filterRoots(roots,this.filter), other=filterRoots(unlinked,this.filter);
+    const keys=["all","blocked","working","done","idle"];
+    this.nav.begin();
+    for (const key of keys) this.nav.add("filter-"+key,()=>{this.filter=key;},{index:-1,filter:true});
+    for (const [cell,n] of filtered.entries()) {
+      for (const item of this.folded.has(n.id)?[n]:descendants(n)) {
+        this.nav.add(item.id,()=>focus(item),{index:Math.floor(cell/cols),cell,parent:n.children.length?n.id:null});
+      }
+    }
+    const detached=other.flatMap(descendants);
+    for (const [i,n] of detached.entries()) {
+      this.nav.add(n.id,()=>focus(n),{index:Math.ceil(filtered.length/cols)+1+i,cell:filtered.length+i});
+    }
+    this.nav.finish(filtered[0]?.id || detached[0]?.id || "filter-"+this.filter);
     const rows=[];
     for (let i=0;i<filtered.length;i+=cols) {
       const row=h_flex().items_start().gap(14).flex_none().w_full();
@@ -152,21 +189,22 @@ export default class Overview extends View {
     }
     const pad=this.width<600?12:24;
     const filters=h_flex().gap(7).items_center().flex_none();
-    for (const key of ["all","blocked","working","done","idle"]) {
+    for (const key of keys) {
       const count=key==="all"?all.length:all.filter(n=>n.status===key).length;
       const active=this.filter===key;
-      filters.child(h_flex().id("filter-"+key).items_center().flex_none().h(30).px(10).gap(6).rounded(7)
+      filters.child(h_flex().when(true,el=>this.nav.mark(el,"filter-"+key)).id("filter-"+key).items_center().flex_none().h(30).px(10).gap(6).rounded(7)
         .bg(active?t.selected:t.surface).cursor_pointer().hover(s=>s.bg(t.hover))
         .on_click((_,cx)=>{this.filter=key;cx.notify();})
         .when(key!=="all",el=>el.child(dot(t[key])))
         .when(this.width>=520 || active || key==="all",el=>el.child(text(labels[key] || "All",12,active?t.foreground:t.muted)))
         .child(text(String(count),12,active?t.accent:t.foreground).font_semibold()).tooltip(labels[key] || "All agents and subagents"));
     }
-    return v_flex().id("overview").size_full().min_w(0).min_h(0).bg(t.canvas).text_color(t.foreground)
+    return v_flex().id("overview").when(true,el=>this.nav.bind(el)).size_full().min_w(0).min_h(0).bg(t.canvas).text_color(t.foreground)
       .on_size_change((size,cx)=>{
         this.width=size.width/(settings().zoom || 1);
         if (!checking() && size.width>0 && !this.tab) {
           this.tab=focused()?.tab;
+          this.nav.focus();
           this.refresh(cx);
         }
         cx.notify();
@@ -175,12 +213,13 @@ export default class Overview extends View {
         .child(h_flex().items_center().gap(10)
           .child(glyph("layers",21,t.accent))
           .child(text("Agent Overview",21,t.foreground).font_semibold())
+          .when(this.width>850,el=>el.child(text("Arrows  Move     Tab  Filters     Enter  Open     ?  Help",11,t.muted)))
           .child(div().flex_1())
           .when(this.width>620,el=>el.child(dot(this.warning||stale?t.blocked:t.done))
             .child(text(this.warning || (stale?"Refreshing activity":this.updated?"Live · updated "+elapsed(this.updated,now)+" ago":"Connecting"),12,t.muted))))
         .child(h_flex().items_center().gap(8).child(filters).child(div().flex_1())
           .when(this.width>740,el=>el.child(text(roots.length+" agents   /   "+(all.length-roots.length)+" subagents",12,t.muted)))))
-      .child(v_flex().id("cards-"+this.filter).flex_1().min_h(0).overflow_y_scrollbar().gap(14).px(pad).pb(24)
+      .child(v_flex().id("cards-"+this.filter).track_scroll(this.nav.scroll).flex_1().min_h(0).overflow_y_scrollbar().gap(14).px(pad).pb(24)
         .children(rows)
         .when(other.length>0,el=>el.child(text("Unlinked subagents",14,t.foreground).font_semibold())
           .children(other.flatMap(n=>[this.childRow(t,n,0,now),...this.tree(t,n,now)])))

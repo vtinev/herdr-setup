@@ -17,12 +17,22 @@ function el(){
 }
 const input=[{address:'parent',pane:'p',title:'Session',program:{name:'Codex'},status:'idle'}, {address:'b',pane:'q',title:'Other',status:'working'}]
 const api={...model,View:class{},agents:()=>input,terminals:()=>[{parent:'parent',address:'child',state:'live',status:'blocked',title:'Review'}],panes:()=>[],checking:()=>true,theme:()=>({}),shared:()=>null,div:el,svg:el,h_flex:el,v_flex:el,run:(cmd,args)=>calls.push([cmd,args])}
+api.ScrollHandle={new:()=>({scroll_to_item(){}})}
+api.Navigation=Function(...Object.keys(api),fsCode()+";return Navigation")(...Object.values(api))
+function fsCode(){return require('node:fs').readFileSync(path+'keyboard.js','utf8').replace(/^import .*$/gm,'').replace('export class','class')}
 const V=Function(...Object.keys(api),code+';return Overview')(...Object.values(api))
-const view=new V();view.init()
+const view=new V();view.init(null,{focus_handle:()=>({is_focused:()=>true})})
 function render(){ids=new Map();visible=[];view.render()}
 function click(key){assert(ids.get(key),key);ids.get(key)({},{notify(){}});render()}
 for(const w of [375,850,1320]){
- view.width=w;render();click('filter-blocked')
+ view.width=w;render()
+ const press=key=>{view.nav.key({key,modifiers:{}},{stop_propagation(){},notify(){}});render()}
+ view.nav.select('parent');press('down');assert.equal(view.nav.id,'child')
+ press('space');assert.equal(view.nav.id,'parent');assert(!visible.includes('Review'));press('space')
+ press('tab');assert.equal(view.nav.id,'filter-all')
+ press('right');press('enter');assert.equal(view.filter,'blocked')
+ press('tab');assert.equal(view.nav.id,'parent')
+ click('filter-blocked')
  assert(visible.includes('Review')&&!visible.includes('Other'))
  click('sub-child');assert.deepEqual(calls.pop(),['terminal.peek',{terminal:'child'}])
  click('fold-parent');assert(!visible.includes('Review'))

@@ -1,0 +1,44 @@
+--- main.js
++++ main.js
+@@ -0,0 +1,2 @@
++import { checking } from "herdr";
++import { Navigation } from "./keyboard.js";
+@@ -87,0 +90,19 @@
++    this.nav = new Navigation(cx,"Files","↑ ↓ Select · ← Parent · → Expand · Enter Preview · Esc Back",{
++      key:(key,row,ctx)=>{
++        if (this.file) {
++          if (key==="escape") {
++            this.show(null);
++            this.nav.focus();
++          } else if (key==="enter") this.code?.focus();
++          else return false;
++        } else if (key==="left" && row) {
++          if (this.folders.has(row.id)) this.toggle(row.id,ctx);
++          else if (row.parent) this.nav.select(row.parent);
++        } else if (key==="right" && row?.dir) {
++          if (!this.folders.has(row.id)) this.toggle(row.id,ctx);
++          else return false;
++        } else if ((key==="space" || key===" ") && row?.dir) this.toggle(row.id,ctx);
++        else return false;
++        return true;
++      }
++    });
+@@ -91 +112 @@
+-    cx.timer.every(500, cx => this.refreshIfDue(cx));
++    if (!checking()) cx.timer.every(500, cx => this.refreshIfDue(cx));
+@@ -247,0 +269 @@
++        if (this.nav.handle.is_focused()) this.code.focus();
+@@ -258 +280,2 @@
+-      out.push(h_flex().id(`file-${path}`).h(28).flex_none().pl(8 + depth * 18).pr(8).gap(7).items_center().rounded(7).cursor_pointer().hover(s => s.bg(t.hover))
++      this.nav.add(path,ctx=>entry.dir ? this.toggle(path,ctx) : this.show(path,ctx),{dir:entry.dir,parent:prefix});
++      out.push(h_flex().when(true,el=>this.nav.mark(el,path)).id(`file-${path}`).h(28).flex_none().pl(8 + depth * 18).pr(8).gap(7).items_center().rounded(7).cursor_pointer().hover(s => s.bg(t.hover))
+@@ -275 +298,2 @@
+-    return v_flex().id("files").size_full().min_h(0).overflow_hidden().text_color(t.foreground).text_size(13)
++    this.nav.begin();
++    const root=v_flex().id("files").when(true,el=>this.nav.bind(el)).size_full().min_h(0).overflow_hidden().text_color(t.foreground).text_size(13)
+@@ -283 +307 @@
+-      .when(!this.file, el => el.child(v_flex().id("files-tree").flex_1().min_h(0).overflow_y_scrollbar().p(6).children(this.rows("", 0, [], t))
++      .when(!this.file, el => el.child(v_flex().id("files-tree").track_scroll(this.nav.scroll).flex_1().min_h(0).overflow_y_scrollbar().p(6).children(this.rows("", 0, [], t))
+@@ -288,0 +313,2 @@
++    if (!this.file) this.nav.finish();
++    return root;

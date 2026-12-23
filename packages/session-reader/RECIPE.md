@@ -17,6 +17,8 @@ Search, read and resume past chats from your coding agents, or continue one in a
 
 ## How it behaves
 
+- Press / to search, Esc to leave the search field and Tab to change sections. Use the arrows and Enter to select a session or activate a button. Press C on a turn to copy it.
+
 - `/` focuses search. `Escape` leaves it.
 - Messages over 2,400 characters start shortened; **Expand** shows everything.
 - **Resume** reopens the chat in a new tab. **Open in** moves it to Claude, Codex, Antigravity or Kimi.

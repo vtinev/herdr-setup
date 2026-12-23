@@ -1,8 +1,9 @@
+import { Navigation } from "./keyboard.js";
 // Modified from Herdr's shipped `tabs` mod under the Apache License 2.0:
 // adds the `tools-menu` dropdown button and optional Windows close-to-minimize behavior.
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
-import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings } from "herdr";
+import { agents, focused, notify, setShared, keys, spaces, panes, run, openOverlay, theme, window, shared, layout, settings } from "herdr";
 import { dot, edge, glowing } from "./glow.js";
 
 function find(node, id) {
@@ -30,13 +31,81 @@ function label(tab, lead) {
   return (tab.name === prog || !tab.named) && telling ? live : base;
 }
 
+function regions(root) {
+  const result = ["pane"];
+  const side = find(root, "sidebar");
+  if (side && !side.hidden && !find(side, "sidebar-lists")?.hidden) {
+    for (const [id, mod] of [["spaces","project-logos"],["agents","agent-family"]]) {
+      const node = find(side,id);
+      if (node && !node.hidden && (!node.content || node.content.mod === mod)) result.push(mod);
+    }
+  }
+  if (find(root,"tabs") && !find(root,"tabs").hidden) result.push("tabs-plus");
+  const panel = find(root,"panel"), stack = find(panel,"panel-body");
+  if (stack && !panel.hidden && !stack.hidden) {
+    const node = find(stack,stack.active);
+    if (!node?.hidden && ["files-keyboard","changes-keyboard"].includes(node?.content?.mod)) result.push(node.content.mod);
+  }
+  return result;
+}
+
+function nextBlocked(list,current) {
+  const pending = list.filter(a=>a.status==="blocked");
+  return pending[(pending.findIndex(a=>a.address===current)+1) % pending.length];
+}
+
+function tools() { openOverlay({ mod:"tools-menu", kind:"popup", width:240 }); }
+function newTab() { openOverlay({ mod:"new-menu", kind:"popup", width:250, height:512 }); }
+
+function togglePanel(id) {
+  const root=layout(), panel=find(root,"panel");
+  if (!panel) return;
+  if (!panel.hidden && find(panel,"panel-body")?.active===id) run("layout.hide",{id:"panel"});
+  else {
+    run("layout.select",{stack:"panel-body",child:id});
+    run("layout.show",{id:"panel"});
+  }
+}
+
 export default class Tabs extends View {
-  init() {
+  init(_props,cx) {
     this.pressed = null;
     this.scroll = ScrollHandle.new();
+    this.nav = new Navigation(cx,"Tabs","← → Select · Enter Open · Home/End · F6 Next region",{
+      scroll:this.scroll, command:cmd=>this.command(cmd)
+    });
     try { this.panels = JSON.parse(localStorage.getItem("panels") ?? "{}"); } catch { this.panels = {}; }
     if (!this.panels || typeof this.panels !== "object" || Array.isArray(this.panels)) this.panels = {};
     this.swipe = { acc: 0, steps: 0, at: 0, last: 0 };
+  }
+
+  command(cmd) {
+    const origin=focused()?.pane;
+    if (cmd==="tools") return tools();
+    if (cmd==="overview") {
+      const tab=spaces().find(s=>s.active)?.tabs || [];
+      const open=panes().find(p=>p.mod==="agent-overview" && tab.some(t=>t.id===p.tab));
+      if (open?.pane===origin) return run("agent-overview.navigate");
+      return open ? run("pane.focus",{pane:open.pane}) : run("tab.new",{name:"Agent Overview",mod:"agent-overview"});
+    }
+    if (cmd==="attention") {
+      const agent=nextBlocked(agents(),focused()?.agent);
+      if (agent) run("agent.focus",{terminal:agent.address});
+      else notify({title:"No agents need input",timeout:1800});
+      return;
+    }
+    if (cmd!=="focus_next" && cmd!=="focus_prev") return;
+    const ring=regions(layout()), last=shared("keyboard.region");
+    const at=Math.max(0,ring.indexOf(last?.pane===origin ? last.name : "pane"));
+    const name=ring[(at+ring.length+(cmd==="focus_next"?1:-1))%ring.length];
+    setShared("keyboard.region",name==="pane"?null:{name,pane:origin});
+    if (name==="tabs-plus") this.nav.focus();
+    else if (name!=="pane") run(name+".navigate");
+    else if (origin) {
+      run("pane.focus",{pane:origin});
+      const mod=panes().find(p=>p.pane===origin)?.mod;
+      if (["memex","plan-quotas","agent-overview"].includes(mod)) run(mod+".navigate");
+    }
   }
 
   // One tab per wheel notch. A touchpad or smooth-scrolling mouse sends many
@@ -93,9 +162,20 @@ export default class Tabs extends View {
   render() {
     const t = theme();
     const space = spaces().find(p => p.active);
+    const pane = panes().find(p=>p.pane===focused()?.pane);
+    if (pane && this.lastPane!==pane.pane) {
+      this.lastPane=pane.pane;
+      if (pane.terminal) this.lastTerminal=pane.pane;
+      if (["agent-overview","memex","plan-quotas"].includes(pane.mod)) {
+        if (this.lastTerminal) setShared("keyboard.return",this.lastTerminal);
+        run(pane.mod+".navigate");
+      }
+      if (shared("keyboard.region")) setShared("keyboard.region",null);
+    }
     const shown = space?.tabs ?? [];
     const active = shown.findIndex(tab => tab.active);
     const selected = shown[active]?.id;
+    if (!this.nav.handle.is_focused() && selected!==this.selected) this.nav.id=selected;
     if (selected !== this.selected || active !== this.selectedIndex) {
       this.selected = selected;
       this.selectedIndex = active;
@@ -112,6 +192,7 @@ export default class Tabs extends View {
         // A rename or status dot on this or an earlier tab can push the active one out.
         .when(i <= active, el => el.on_size_change((_size, cx) => { this.scroll.scroll_to_item(active); cx.notify(); }))
         .border(1).border_color(c.active ? t.border : t.chrome).bg(c.active ? t.raised : t.chrome).text_color(c.active ? t.foreground : t.muted)
+        .when(true,el=>this.nav.mark(el,c.id))
         .hover(s => s.bg(t.hover))
         .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); this.pressed = i; if (e.click_count === 2) run("tab.rename", { id: c.id }); })
         .on_mouse_up("left", () => {
@@ -135,29 +216,36 @@ export default class Tabs extends View {
     const panel = find(root, "panel"), body = find(root, "panel-body");
     const enabled = shared("workspace.panels") ?? ["files", "changes"];
     this.syncPanel(space, panel, body, enabled);
+    this.nav.begin();
+    for (const tab of shown) this.nav.add(tab.id,()=>run("tab.select",{id:tab.id}));
+    this.nav.add("tab-new",newTab,{index:-1});
+    this.nav.add("tools-dropdown",tools,{index:-1});
+    for (const id of ["files","changes"]) if (enabled.includes(id)) {
+      this.nav.add("panel-"+id,()=>togglePanel(id),{index:-1});
+    }
+    this.nav.finish(selected);
     const panelButton = (id, label, icon) => {
       const on = panel && !panel.hidden && body?.active === id;
       return h_flex().id(`panel-${id}`).h(26).px(8).gap(5).flex_none().items_center().rounded(6)
         .text_size(12).bg(on ? t.selected : t.chrome).text_color(on ? t.foreground : t.muted)
         .hover(s => s.bg(t.hover)).on_mouse_down("left", stop)
-        .on_click(() => {
-          if (on) run("layout.hide", { id: "panel" });
-          else { run("layout.select", { stack: "panel-body", child: id }); run("layout.show", { id: "panel" }); }
-        }).child(svg(icon).size(14)).child(label);
+        .on_click(() => togglePanel(id))
+        .when(true,el=>this.nav.mark(el,"panel-"+id)).child(svg(icon).size(14)).child(label);
     };
-    return h_flex().size_full().min_w(0).px(10).pl(lightsPadding).gap(3).items_center().bg(t.chrome).border_b(1).border_color(t.border)
+    return h_flex().id("tabs-keyboard").when(true,el=>this.nav.bind(el)).size_full().min_w(0).px(10).pl(lightsPadding).gap(3).items_center().bg(t.chrome).border_b(1).border_color(t.border)
       .on_mouse_up("left", () => { this.pressed = null; })
       .on_scroll_wheel(e => this.wheel(e))
       .child(h_flex().id("tab-scroll").flex_1().min_w(0).h_full().items_center().gap(3).overflow_x_scrollbar().track_scroll(this.scroll)
-        .on_size_change((_size, cx) => { if (active >= 0) { this.scroll.scroll_to_item(active); cx.notify(); } })
+        .on_size_change((_size, cx) => { if (this.nav.handle.is_focused()) this.nav.reveal(); else if (active >= 0) this.scroll.scroll_to_item(active); })
         .children(shown.map(item)))
-      .child(button("tab-new", "+", () => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 })))
+      .child(this.nav.mark(button("tab-new", "+", newTab),"tab-new"))
       .child(
         h_flex().id("tools-dropdown").h(26).px(8).gap(5).flex_none().items_center().rounded(6)
           .text_size(12).bg(t.chrome).text_color(t.muted).cursor_pointer()
           .hover(s => s.bg(t.hover).text_color(t.foreground))
           .on_mouse_down("left", stop)
-          .on_click(() => openOverlay({ mod: "tools-menu", kind: "popup", width: 240 }))
+          .on_click(tools).when(true,el=>this.nav.mark(el,"tools-dropdown"))
+          .tooltip(keys().find(k=>k.action==="tabs-plus.tools")?.keys || "Tools")
           .child(svg("mods/tools-menu/tools.svg").size(13))
           .child("Tools")
           .child(svg("mods/workspace-chrome/chevron-down.svg").size(11).text_color(t.dim))

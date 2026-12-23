@@ -1,3 +1,4 @@
+import { Navigation } from "./keyboard.js";
 // Unified Tools/Plugins dropdown popup for Herdr workspace extensions.
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
@@ -78,10 +79,17 @@ const PLUGINS = [
 ];
 
 export default class ToolsMenu extends View {
+  init(_props,cx) {
+    this.nav=new Navigation(cx,"Tools","↑ ↓ Select · Enter Open",{popup:true});
+  }
   render() {
     const t = theme();
     const shown = PLUGINS.filter(item => item.isAvailable());
-    return v_flex()
+    const activate=item=>{item.run();closeOverlay(props().overlay);};
+    this.nav.begin();
+    for (const item of shown) this.nav.add(item.id,()=>activate(item),{index:-1});
+    this.nav.finish();
+    return v_flex().id("keyboard-tools").when(true,el=>this.nav.bind(el))
       .w_full()
       .p(6)
       .gap(2)
@@ -103,10 +111,8 @@ export default class ToolsMenu extends View {
           .cursor_pointer()
           .when(active, el => el.bg(t.selected))
           .hover(s => s.bg(t.hover))
-          .on_click(() => {
-            item.run();
-            closeOverlay(props().overlay);
-          })
+          .when(true,el=>this.nav.mark(el,item.id))
+          .on_click(() => activate(item))
           .child(
             h_flex().size(24).flex_none().rounded(6).bg(t.raised).items_center().justify_center()
               .child(svg(item.icon).size(13).text_color(active ? t.accent : t.muted))

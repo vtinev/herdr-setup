@@ -26,6 +26,15 @@ def same(a, b):
 
 
 bad = []
+# Each Herdr mod loads only its own files. Keep the keyboard helper identical.
+for mod in ("tabs-plus", "tools-menu", "project-logos", "agent-family", "agent-overview", "memex", "plan-quotas"):
+    helper = ROOT / "tools/keyboard.js"
+    target = ROOT / "herdr-app/mods" / mod / "keyboard.js"
+    if "--check" not in sys.argv:
+        shutil.copyfile(helper, target)
+    if not target.is_file() or not filecmp.cmp(helper, target, shallow=False):
+        bad.append(str(target))
+
 for package, mods in PACKAGES.items():
     folder = ROOT / "packages" / package
     for mod in mods:

@@ -18,6 +18,8 @@ Check your coding plan limits before you hit them. Every agent you use in Herdr 
 
 ## How it behaves
 
+- Arrows move between controls and quota rows. Enter activates the selected button. Page Up and Page Down move through the dashboard.
+
 - Bars show what is left: green above 35%, accent at 35% or less, red at 15% or less.
 - A forecast assumes you keep the pace you have had since the window started. It waits until a tenth of the window has passed, so it doesn't guess from a few minutes.
 - Refreshes every 60 seconds and skips refreshes while Herdr is hidden. The tab and the sidebar box share one reading, so each agent's server is asked at most once a minute.

@@ -3,5 +3,12 @@
     "ctrl-shift-g": "mod.open:open-outside",
     "ctrl-shift-m": "status-plus.memex",
     "ctrl-shift-u": "status-plus.quotas"
+  },
+  "layout:amber-phosphor": {
+    "f6": "tabs-plus.focus_next",
+    "shift-f6": "tabs-plus.focus_prev",
+    "ctrl-shift-d": "tabs-plus.overview",
+    "ctrl-shift-j": "tabs-plus.attention",
+    "ctrl-shift-y": "tabs-plus.tools"
   }
 }

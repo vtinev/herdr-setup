@@ -80,3 +80,21 @@ export function buildForest(agents, terminals, panes, events, now) {
   }
   return {roots,unlinked};
 }
+
+// A card occupies one grid cell. Traverse its expanded children vertically
+// before entering the next row in the same column.
+export function gridMove(rows, id, key, columns) {
+  const pos = rows.findIndex(row=>row.id===id);
+  if (pos<0) return rows[0]?.id;
+  const cell = rows[pos].cell;
+  const adjacent = rows[pos+(key==="up"?-1:1)];
+  if ((key==="down" || key==="up") && adjacent?.cell===cell) return adjacent.id;
+  const delta = {left:-1,right:1,up:-columns,down:columns}[key];
+  if (!delta) return id;
+  let target=cell+delta;
+  if (key==="down" && Math.floor(target/columns)<=Math.floor(rows.at(-1).cell/columns)) {
+    target=Math.min(target,rows.at(-1).cell);
+  }
+  const next=rows.filter(row=>row.cell===target);
+  return (key==="up"?next.at(-1):next[0])?.id || id;
+}

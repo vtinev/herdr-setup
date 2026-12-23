@@ -10,7 +10,7 @@ Open-source **Amber Phosphor** layout, themes, and 11 native GPUI workspace mods
 |---|---|---|
 | **Amber Phosphor Layout** | [`herdr-app/layouts/amber-phosphor.json`](herdr-app/layouts/amber-phosphor.json) | Custom chromeless workspace pairing `project-logos`, `agent-family`, `tabs-plus`, framed card panes, and collapsible `files`/`changes` panels. Zero third-party mod dependencies. |
 | **Amber Phosphor Themes** | [`herdr-app/themes/`](herdr-app/themes) | `amber-phosphor` and `amber-phosphor-night` warm CRT palettes (`#181613` / `#100f0d` backgrounds, `#e5a445` phosphor accent). |
-| **`agent-overview`** | [`herdr-app/mods/agent-overview/`](herdr-app/mods/agent-overview) | Open the layers button beside Agents or choose **Tools → Agent Overview** for a cross-project dashboard with status filters, recent updates, activity charts and nested subagents. |
+| **`agent-overview`** | [`herdr-app/mods/agent-overview/`](herdr-app/mods/agent-overview) | Open the grid button beside Agents or choose **Tools → Agent Overview** for a cross-project dashboard with status filters, recent updates, activity charts and nested subagents. |
 | **`agent-family`** | [`herdr-app/mods/agent-family/`](herdr-app/mods/agent-family) | Auto-sizing sidebar with project names, logos and agent badges + **live in-process subagent visualization** (Claude Code `Task` & Antigravity `invoke_subagent` runs, model badges, live tool calls) + icon-badged `44px` collapsed rail. |
 | **`project-logos`** | [`herdr-app/mods/project-logos/`](herdr-app/mods/project-logos) | Auto-discovers each repo's `favicon.{svg,png,webp,ico}` (locally or over WSL/SSH) or `docs/brand/icon.svg` as its Space icon on both expanded rows and the collapsed `44px` rail. |
 | **`tabs-plus` + `tools-menu`** | [`herdr-app/mods/tabs-plus/`](herdr-app/mods/tabs-plus), [`herdr-app/mods/tools-menu/`](herdr-app/mods/tools-menu) | Tab bar with an extensible **Tools** popover menu and configurable Windows `×` minimize-to-taskbar behavior. |
@@ -78,6 +78,38 @@ Copy the folders inside `packages/<addon>/mods/` into `~/.config/herdr-app/mods/
 Both **`memex`** and **`plan-quotas`** register Command Palette actions (`Ctrl+Shift+P` → **Session Reader for Memex** / **Plan Quotas**) and global shortcuts (`Ctrl+Shift+M` and `Ctrl+Shift+U` via `status-plus`), focusing an existing tab in the current space instead of opening duplicates.
 
 ---
+
+## Keyboard navigation
+
+In Amber Phosphor, press **F6** to move from the current pane to Spaces, Agents, Tabs and the open side panel. **Shift+F6** goes back. Hidden panels are skipped. The amber outline moves independently of the active session. Use **Enter** to open a selection, **Esc** to return and **?** for contextual help outside text fields.
+
+| Keys | Action |
+|---|---|
+| Ctrl+Shift+D | Open or focus Agent Overview in this space |
+| Ctrl+Shift+J | Next agent waiting for input |
+| Ctrl+Shift+Y | Tools menu |
+| Ctrl+Shift+K / Ctrl+Shift+P | Herdr picker / command palette with the standard Windows bindings |
+| Arrow keys, Home, End | Move within a list or tab strip |
+| Left, Right, Space | Collapse, expand or toggle groups in Spaces and Agents |
+| P / S / D in Agents | Pin or unpin, choose sort order, open Agent Overview |
+| M in Spaces | Open the selected space's menu |
+| Tab in Agent Overview | Switch between the status filters and cards. Use arrows to reach a child and Space to fold its family |
+| / in Session Reader | Focus search. Tab between sections outside search. Enter reads a session or activates a selected button. C copies a selected turn |
+| Page Up / Page Down | Navigate long lists, quota rows and the selected diff |
+
+The full installer adds missing layout bindings and respects existing global and terminal shortcuts. The shared helper is maintained in `tools/keyboard.js`. Run `python3 tools/sync_packages.py` after changing it.
+
+### Optional keyboard panels
+
+For Herdr 0.1.21, use these commands once in the running profile to create personal copies of Files and Changes. Keep existing clones if you already have them. Run the installer from this repository with Python 3 and GNU patch, passing your Herdr profile path. On Windows run the Python step from WSL.
+
+```sh
+herdr-app do mod.clone '{"name":"files","as":"files-keyboard"}'
+herdr-app do mod.clone '{"name":"changes","as":"changes-keyboard"}'
+python3 tools/keyboard-panels/install.py ~/.config/herdr-app
+```
+
+The installer verifies the source files, backs up the clones and switches only Amber Phosphor's panel references. Run the Python step again after restoring a fresh layout. On the Tabs strip select Files or Changes with the arrows and press Enter, then F6 to enter the panel. In Files, Right opens a directory, Left returns to the parent, Enter previews a file and Esc returns to the tree. In Changes, Enter toggles the selected diff. Press M to focus the commit field. **Enter in that field stages all changes and commits them**, following Herdr's built-in behavior. Escape leaves the field.
 
 ## Optional Companion Requirements & Integrations
 

@@ -5,8 +5,12 @@
     {
       "title": "Session Reader for Memex",
       "command": "tab.new",
-      "args": { "name": "Session Reader", "mod": "memex" },
+      "args": {
+        "name": "Session Reader",
+        "mod": "memex"
+      },
       "words": "search history sessions transcripts resume claude codex antigravity kimi"
     }
-  ]
+  ],
+  "focusable": true
 }

@@ -15,6 +15,8 @@ A tab bar with a Tools menu, and a status bar that counts your agents and shows 
 
 ## How it behaves
 
+- In the complete Amber Phosphor setup, F6 cycles regions and Shift+F6 reverses direction. Use Ctrl+Shift+D for Agent Overview, Ctrl+Shift+J for an agent needing input and Ctrl+Shift+Y for Tools.
+
 - **Phosphor glow:** when the layout has a `phosphor_glow` switch turned on (Amber Phosphor does), the active tab gets a glowing underline and status dots get a halo. Otherwise nothing changes.
 - The status bar counts working, done and blocked agents separately; idle agents count toward the total.
 - Buttons open a tab, or go to the one already open in that space. `Ctrl+Shift+M` opens Session Reader; `Ctrl+Shift+U` opens Quotas.

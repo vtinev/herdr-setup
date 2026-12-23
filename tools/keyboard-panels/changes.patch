@@ -1,0 +1,46 @@
+--- main.js
++++ main.js
+@@ -0,0 +1,2 @@
++import { checking } from "herdr";
++import { Navigation } from "./keyboard.js";
+@@ -2 +4 @@
+-import { v_flex, h_flex, InputState, Input, Scrollbar, v_virtual_list } from "gpui-base";
++import { VirtualListScrollHandle, v_flex, h_flex, InputState, Input, Scrollbar, v_virtual_list } from "gpui-base";
+@@ -93,0 +96,15 @@
++    this.diff = VirtualListScrollHandle.new();
++    this.nav = new Navigation(cx,"Changes","↑ ↓ Select · Enter Diff · PgUp/PgDn Scroll · M Message",{
++      handle:this.handle, typing:()=>this.typing,
++      key:(key,row,ctx)=>{
++        if (key==="m") this.input.focus();
++        else if (key==="pageup" || key==="pagedown") {
++          const height=rowHeight(settings().font_size);
++          const page=Math.max(1,Math.floor(this.diff.viewport_size().height/height)-1);
++          const offset=Math.floor(this.diff.offset().y/height);
++          if (this.rows.length) this.diff.scroll_to_item(Math.max(0,Math.min(this.rows.length-1,offset+(key==="pageup"?-page:page))));
++        } else if (key==="space" && row) row.action(ctx);
++        else return false;
++        return true;
++      }
++    });
+@@ -104 +121 @@
+-    cx.timer.every(500, cx => this.refreshIfDue(cx));
++    if (!checking()) cx.timer.every(500, cx => this.refreshIfDue(cx));
+@@ -257,0 +275 @@
++    this.diff.scroll_to_item(0);
+@@ -301,0 +320,3 @@
++    this.nav.begin();
++    for (const f of this.files) this.nav.add(f.path,ctx=>this.pick(f.path,ctx));
++    this.nav.finish(this.open);
+@@ -306 +327,2 @@
+-        if (e.key === "escape" && this.typing) { this.typing = false; this.handle.focus(); cx.stop_propagation(); cx.notify(); }
++        if (e.key === "escape" && this.typing) { this.typing = false; this.input.blur(); this.handle.focus(); cx.stop_propagation(); cx.notify(); }
++        else this.nav.key(e,cx);
+@@ -316 +338 @@
+-        .child(v_flex().id("changes-list").absolute().inset_0().overflow_y_scroll().p(6).children(this.files.map((f) => {
++        .child(v_flex().id("changes-list").track_scroll(this.nav.scroll).absolute().inset_0().overflow_y_scroll().p(6).children(this.files.map((f) => {
+@@ -318 +340 @@
+-        return h_flex().id(`change-${f.path}`).h(28).flex_none().px(8).gap(8).items_center().rounded(7).cursor_pointer().when(this.open === f.path, (e) => e.bg(t.selected)).hover((s) => s.bg(t.hover)).on_click((_e, cx) => this.pick(f.path, cx))
++        return h_flex().id(`change-${f.path}`).when(true,el=>this.nav.mark(el,f.path)).h(28).flex_none().px(8).gap(8).items_center().rounded(7).cursor_pointer().when(this.open === f.path, (e) => e.bg(t.selected)).hover((s) => s.bg(t.hover)).on_click((_e, cx) => this.pick(f.path, cx))
+@@ -328 +350 @@
+-            (range) => this.rows.slice(range.start, range.end).map((row) => this.diffRow(row, t, size))).size_full())))
++            (range) => this.rows.slice(range.start, range.end).map((row) => this.diffRow(row, t, size))).track_scroll(this.diff).size_full())))

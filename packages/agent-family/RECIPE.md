@@ -8,11 +8,13 @@ Every coding agent in one live list, grouped by project. See who is working, who
 
 ## What you see
 
-- Two-line cards show the chat title, project, logo, agent badge, status and time. The split between Spaces and Agents adjusts to visible rows. Open Agent Overview from the layers button.
+- Two-line cards show the chat title, project, logo, agent badge, status and time. The split between Spaces and Agents adjusts to visible rows. Open Agent Overview from the grid button.
 - Indented helper rows with model name and current tool.
 - When narrow: a rail of agent icons with status dots and tooltips.
 
 ## How it behaves
+
+- Use F6 in Amber Phosphor to focus Agents. Arrows select, P pins, S sorts and D opens Agent Overview. In the overview Tab switches between filters and cards.
 
 - **Phosphor glow:** when the layout has a `phosphor_glow` switch turned on (Amber Phosphor does), the focused agent gets a glowing bar and status dots on the folded rail get a halo. Otherwise nothing changes.
 - Working spins, blocked says **Needs you**, done has a dot, idle is quiet.

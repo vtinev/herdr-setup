@@ -1,8 +1,9 @@
+import { Navigation } from "./keyboard.js";
 // Session Reader for Memex. Unofficial: Memex is by nicosuave (github.com/nicosuave/memex).
 // Native Herdr browser: fast mouse-driven search, project & agent filters,
 // formatted conversation reader, and 1-click session resume.
 import { View, div, svg, image } from "gpui-kit";
-import { v_flex, h_flex, InputState, Input, TextView } from "gpui-base";
+import { ScrollHandle, v_flex, h_flex, InputState, Input, TextView } from "gpui-base";
 import { spaces, machines, exec, run, theme, window, settings, shared, checking } from "herdr";
 
 // Some themes already have see-through colors (#rrggbbaa); leave those as they are.
@@ -70,6 +71,26 @@ function timeAgo(isoOrMs) {
 export default class MemexView extends View {
   init(_props, cx) {
     this.handle = cx.focus_handle();
+    this.lists = {projects:ScrollHandle.new(), sessions:ScrollHandle.new(), reader:ScrollHandle.new()};
+    this.nav = new Navigation(cx,"Session Reader","/ Search · Tab Sections · Arrows Move · Enter Select · C Copy turn",{
+      handle:this.handle, page:true, typing:()=>this.typing,
+      key:(key,row,ctx,mods)=>{
+        if (key==="/") this.searchInput.focus();
+        else if (key==="escape" && this.showOpenIn) {
+          this.showOpenIn=false;
+          this.nav.select("mx-open-in");
+        } else if (key==="c" && row?.section==="reader") {
+          ctx.write_to_clipboard(this.turns[row.index]?.text || "");
+          this.copied=row.index;
+        } else if (key==="tab") {
+          const sections=[...new Set(this.nav.rows.map(r=>r.section))];
+          const at=sections.indexOf(row?.section);
+          const next=sections[(at+sections.length+(mods.shift?-1:1))%sections.length];
+          this.nav.select(this.nav.rows.find(r=>r.section===next)?.id);
+        } else return false;
+        return true;
+      }
+    });
     this.sourceFilter = "all";
     this.projectFilter = null;
     this.query = "";
@@ -99,6 +120,9 @@ export default class MemexView extends View {
       }
     });
     this.searchInput.on("submit", (_e, cx) => {
+      this.searchInput.blur();
+      this.handle.focus();
+      this.nav.id=null;
       if (this.query.trim()) this.executeSearch(cx);
       else { this.searchHits = null; this.loadList(cx); }
     });
@@ -299,11 +323,11 @@ export default class MemexView extends View {
             const on = this.sourceFilter === s.id;
             return h_flex().id(`mx-src-${s.id}`).h(27).px(8).gap(8).items_center().rounded(6).cursor_pointer()
               .when(on, el => el.bg(t.selected)).hover(st => st.bg(t.hover))
-              .on_click((_e, cx) => {
+              .when(true,el=>this.nav.control(el,`mx-src-${s.id}`,(_e, cx) => {
                 this.sourceFilter = s.id;
                 if (this.searchHits !== null && this.query.trim()) this.executeSearch(cx);
                 else this.loadList(cx);
-              })
+              },{section:"sources",index:-1}))
               .when(Boolean(s.icon), el => el.child(image(s.icon).w(13).h(13).flex_none()))
               .when(!s.icon, el => el.child(div().size(6).rounded(3).bg(on ? t.accent : t.dim)))
               .child(div().flex_1().text_size(12).text_color(on ? t.foreground : t.muted).child(s.label));
@@ -313,27 +337,27 @@ export default class MemexView extends View {
         v_flex().flex_1().min_h(0).gap(4)
           .child(div().px(6).text_size(10.5).font_semibold().text_color(t.dim).child("PROJECTS"))
           .child(
-            v_flex().id("mx-projects").flex_1().min_h(0).overflow_y_scrollbar().gap(2)
+            v_flex().id("mx-projects").track_scroll(this.lists.projects).flex_1().min_h(0).overflow_y_scrollbar().gap(2)
               .child(
                 h_flex().id("mx-proj-all").h(27).flex_none().px(8).gap(6).items_center().rounded(6).cursor_pointer()
                   .when(this.projectFilter === null, el => el.bg(t.selected)).hover(s => s.bg(t.hover))
-                  .on_click((_e, cx) => {
+                  .when(true,el=>this.nav.control(el,"mx-proj-all",(_e, cx) => {
                     this.projectFilter = null;
                     if (this.searchHits !== null && this.query.trim()) this.executeSearch(cx);
                     else this.loadList(cx);
-                  })
+                  },{section:"projects",index:0,scroll:this.lists.projects}))
                   .child(div().flex_1().truncate().text_size(12).text_color(this.projectFilter === null ? t.accent : t.foreground).child("All projects"))
                   .child(div().text_size(10.5).text_color(t.dim).child(String(totalSessions)))
               )
-              .children(this.projects.map(p => {
+              .children(this.projects.map((p,projectIndex) => {
                 const on = this.projectFilter === p.project;
                 return h_flex().id(`mx-proj-${p.project}`).h(27).flex_none().px(8).gap(6).items_center().rounded(6).cursor_pointer()
                   .when(on, el => el.bg(t.selected)).hover(s => s.bg(t.hover))
-                  .on_click((_e, cx) => {
+                  .when(true,el=>this.nav.control(el,`mx-proj-${p.project}`,(_e, cx) => {
                     this.projectFilter = p.project;
                     if (this.searchHits !== null && this.query.trim()) this.executeSearch(cx);
                     else this.loadList(cx);
-                  })
+                  },{section:"projects",index:projectIndex+1,scroll:this.lists.projects}))
                   .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(on ? t.accent : t.muted).child(p.project))
                   .child(div().px(5).py(0.5).rounded(4).bg(t.raised).text_size(10).text_color(t.dim).child(String(p.session_count)));
               }))
@@ -363,13 +387,13 @@ export default class MemexView extends View {
           .when(this.searchHits !== null, el =>
             el.child(
               div().id("mx-clear-search").px(6).py(1).rounded(4).cursor_pointer().bg(t.raised).text_size(10.5).text_color(t.accent)
-                .on_click((_e, cx) => { this.query = ""; this.searchInput.set_value(""); this.searchHits = null; this.loadList(cx); })
+                .when(true,el=>this.nav.control(el,"mx-clear-search",(_e, cx) => { this.query = ""; this.searchInput.set_value(""); this.searchHits = null; this.loadList(cx); },{section:"toolbar",index:-1}))
                 .child("Clear")
             )
           )
       )
       .child(
-        v_flex().id("mx-session-list").flex_1().min_h(0).overflow_y_scrollbar().p(6).gap(4)
+        v_flex().id("mx-session-list").track_scroll(this.lists.sessions).flex_1().min_h(0).overflow_y_scrollbar().p(6).gap(4)
           .when(this.loadingList, el => el.child(div().p(10).text_size(12).text_color(t.dim).child("Loading…")))
           .when(!this.loadingList && !items.length, el =>
             el.child(div().p(10).text_size(12).text_color(t.dim).child("No matching sessions found."))
@@ -381,7 +405,7 @@ export default class MemexView extends View {
               .border_1().border_color(on ? fade(t.accent, "88") : t.border)
               .bg(on ? t.selected : t.background)
               .hover(st => st.bg(on ? t.selected : t.hover))
-              .on_click((_e, cx) => this.selectSession(s, cx))
+              .when(true,el=>this.nav.control(el,`session-${s.session_id}-${s.isHit?idx:""}`,(_e, cx) => this.selectSession(s, cx),{section:"sessions",index:idx,scroll:this.lists.sessions}))
               .child(
                 h_flex().gap(7).items_center()
                   .child(this.renderAgentBadge(s.source, t))
@@ -418,13 +442,13 @@ export default class MemexView extends View {
               div().id("mx-copy-cmd").px(8).h(26).flex().items_center().rounded(6).cursor_pointer()
                 .bg(t.raised).border_1().border_color(t.border).text_size(11).text_color(t.muted)
                 .hover(s => s.bg(t.hover).text_color(t.foreground))
-                .on_click((_e, cx) => { cx.write_to_clipboard(sel.resume_cmd); this.copied = "cmd"; cx.notify(); })
+                .when(true,el=>this.nav.control(el,"mx-copy-cmd",(_e, cx) => { cx.write_to_clipboard(sel.resume_cmd); this.copied = "cmd"; cx.notify(); },{section:"actions",index:-1}))
                 .child(this.copied === "cmd" ? "Copied!" : "Copy cmd")
             ).child(
               div().id("mx-resume").px(10).h(26).flex().items_center().rounded(6).cursor_pointer()
                 .bg(t.solid).text_color(t.solid_foreground).text_size(11.5).font_medium()
                 .hover(s => s.opacity(0.9))
-                .on_click(() => this.resumeSelected())
+                .when(true,el=>this.nav.control(el,"mx-resume",() => this.resumeSelected(),{section:"actions",index:-1}))
                 .child("▶ Resume")
             )
           )
@@ -433,7 +457,7 @@ export default class MemexView extends View {
               .bg(this.showOpenIn ? t.selected : t.raised).border_1().border_color(this.showOpenIn ? t.accent : t.border)
               .text_size(11).text_color(this.showOpenIn ? t.accent : t.foreground)
               .hover(s => s.bg(t.hover).border_color(t.accent))
-              .on_click((_e, cx) => { this.showOpenIn = !this.showOpenIn; cx.notify(); })
+              .when(true,el=>this.nav.control(el,"mx-open-in",(_e, cx) => { this.showOpenIn = !this.showOpenIn; cx.notify(); },{section:"actions",index:-1}))
               .child("⇄ Open in ⌄")
           )
       )
@@ -444,14 +468,14 @@ export default class MemexView extends View {
             .children(SOURCES.filter(s => s.id !== "all").map(s =>
               h_flex().id(`mx-target-${s.id}`).h(24).px(8).gap(6).items_center().rounded(5).cursor_pointer()
                 .bg(t.raised).border_1().border_color(t.border).hover(st => st.bg(t.hover).border_color(t.accent))
-                .on_click((_e, cx) => { this.openInAgent(s.id); cx.notify(); })
+                .when(true,el=>this.nav.control(el,`mx-target-${s.id}`,(_e, cx) => { this.openInAgent(s.id); cx.notify(); },{section:"targets",index:-1}))
                 .when(Boolean(s.icon), ic => ic.child(image(s.icon).w(12).h(12).flex_none()))
                 .child(div().text_size(11.5).text_color(t.foreground).child(s.label))
             ))
         )
       )
       .child(
-        v_flex().id("mx-turns").flex_1().min_h(0).overflow_y_scrollbar().p(16).gap(10)
+        v_flex().id("mx-turns").track_scroll(this.lists.reader).flex_1().min_h(0).overflow_y_scrollbar().p(16).gap(10)
           .when(this.loadingSession, el => el.child(div().text_size(12).text_color(t.dim).child("Loading conversation…")))
           .when(!this.loadingSession && !this.turns.length, el =>
             el.child(div().text_size(12).text_color(t.dim).child("No user/assistant text turns in the first page."))
@@ -463,9 +487,14 @@ export default class MemexView extends View {
             const isLong = text.length > 2400;
             const expanded = this.expandedTurns.has(turnKey);
             const shown = isLong && !expanded ? text.slice(0, 2400) + "\n\n*… (truncated)*" : text;
+            const id="turn-"+turnKey;
+            this.nav.add(id,()=>{
+              if (!isLong) return;
+              if (!this.expandedTurns.delete(turnKey)) this.expandedTurns.add(turnKey);
+            },{section:"reader",index:i,scroll:this.lists.reader});
             return v_flex().id(`mx-turn-${i}`).flex_none().p(12).gap(8).rounded(9)
               .bg(isUser ? t.selected : t.surface)
-              .border_1().border_color(isUser ? fade(t.accent, "55") : t.border)
+              .border_1().border_color(isUser ? fade(t.accent, "55") : t.border).when(true,el=>this.nav.mark(el,id))
               .child(
                 h_flex().items_center().justify_between().gap(8)
                   .child(div().text_size(10.5).font_semibold().text_color(isUser ? t.accent : t.muted).child(isUser ? "YOU" : (sel.source || "AGENT").toUpperCase()))
@@ -501,10 +530,11 @@ export default class MemexView extends View {
 
   render(cx) {
     const t = theme();
-    return v_flex().id("memex-root").size_full().min_h(0).bg(t.background).text_color(t.foreground).text_size(13).track_focus(this.handle)
+    this.nav.begin();
+    const root=v_flex().id("memex-root").size_full().min_h(0).bg(t.background).text_color(t.foreground).text_size(13).track_focus(this.handle)
       .on_key_down((e, cx) => {
-        if (e.key === "escape" && this.typing) { this.typing = false; this.handle.focus(); cx.stop_propagation(); cx.notify(); }
-        else if (e.key === "/" && !this.typing) { this.searchInput.focus(); cx.stop_propagation(); cx.notify(); }
+        if (e.key === "escape" && this.typing) { this.typing = false; this.searchInput.blur(); this.handle.focus(); cx.stop_propagation(); cx.notify(); }
+        else this.nav.key(e,cx);
       })
       .child(
         h_flex().h(46).flex_none().px(14).gap(10).items_center().bg(t.chrome).border_b(1).border_color(t.border)
@@ -522,7 +552,7 @@ export default class MemexView extends View {
             div().id("mx-reindex").px(9).h(26).flex().items_center().rounded(6).cursor_pointer()
               .bg(t.raised).border_1().border_color(t.border).text_size(11.5).text_color(t.muted)
               .hover(s => s.bg(t.hover).text_color(t.foreground))
-              .on_click((_e, cx) => this.reindex(cx))
+              .when(true,el=>this.nav.control(el,"mx-reindex",(_e, cx) => this.reindex(cx),{section:"toolbar",index:-1}))
               .child(this.indexing ? "Indexing…" : "↻ Index")
           )
           .child(
@@ -530,7 +560,7 @@ export default class MemexView extends View {
               .bg(t.raised).border_1().border_color(t.border).text_size(11.5).text_color(t.muted)
               .hover(s => s.bg(t.hover).text_color(t.accent))
               .tooltip("Open interactive Memex TUI in terminal")
-              .on_click(() => this.openTui())
+              .when(true,el=>this.nav.control(el,"mx-tui",() => this.openTui(),{section:"toolbar",index:-1}))
               .child(">_ TUI")
           )
       )
@@ -540,5 +570,7 @@ export default class MemexView extends View {
           .child(this.renderMiddleList(t, cx))
           .child(this.renderReader(t, cx))
       );
+    this.nav.finish(this.nav.rows.find(r=>r.section==="sessions")?.id || "mx-proj-all");
+    return root;
   }
 }

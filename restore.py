@@ -71,6 +71,8 @@ if keys_src_path.exists():
     for section, bindings in src_keys.items():
         sec = existing_keys.setdefault(section, {})
         for k, v in bindings.items():
+            if section.startswith("layout:") and any(k in existing_keys.get(s, {}) for s in ("global", "terminal")):
+                continue
             sec.setdefault(k, v)
     keys_dest_path.write_text(json.dumps(existing_keys, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 

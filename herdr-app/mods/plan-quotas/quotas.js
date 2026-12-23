@@ -550,15 +550,15 @@ function renderCard(p, t, showForecast) {
 }
 
 export function renderQuotasGrid(state, t) {
-  if (!state) return div();
+  if (!state) return [];
   if (state.error) {
-    return div().p(12).rounded(8).bg(fade(t.ansi1, "18")).border_1().border_color(t.ansi1).text_size(11.5).text_color(t.ansi1)
-      .child(`Plan quotas error: ${state.error}`);
+    return [div().p(12).rounded(8).bg(fade(t.ansi1, "18")).border_1().border_color(t.ansi1).text_size(11.5).text_color(t.ansi1)
+      .child(`Plan quotas error: ${state.error}`)];
   }
   const providers = state.data?.providers ?? [];
   if (!providers.length) {
-    return div().p(12).rounded(8).bg(t.surface).border_1().border_color(t.border).text_size(12).text_color(t.dim)
-      .child(state.loading ? "Checking live plan quotas…" : "No agents found on this machine.");
+    return [div().p(12).rounded(8).bg(t.surface).border_1().border_color(t.border).text_size(12).text_color(t.dim)
+      .child(state.loading ? "Checking live plan quotas…" : "No agents found on this machine.")];
   }
   const rows = [];
   for (let i = 0; i < providers.length; i += 2) {
@@ -569,5 +569,5 @@ export function renderQuotasGrid(state, t) {
         .when(pair.length === 1, el => el.child(div().flex_1().min_w(0)))
     );
   }
-  return v_flex().w_full().gap(10).children(rows);
+  return rows;
 }
